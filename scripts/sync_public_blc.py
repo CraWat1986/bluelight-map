@@ -6,6 +6,8 @@ Reads only the public https://www.bluelightcard.co.uk/en/our-brands page (no log
 import html
 import json
 import re
+import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -76,7 +78,8 @@ def main() -> int:
                         "physCategory": None,
                         "digitalCategory": "fashion-online",
                         "offer": "Blue Light Card member discount (check BLC app for live terms)",
-                        "blcUrl": OUR_BRANDS_URL,
+                        "appUrl": f"https://www.bluelightcard.co.uk/search?q={urllib.parse.quote(name)}",
+                        "blcUrl": f"https://www.bluelightcard.co.uk/search?q={urllib.parse.quote(name)}",
                     }
                 )
                 existing.add(norm(name))
@@ -96,6 +99,14 @@ def main() -> int:
             print("Public BLC directory unchanged.")
     except Exception as exc:  # noqa: BLE001
         print(f"Skipped public BLC fetch ({exc}); keeping existing catalog.")
+
+    if added or "--enrich" in sys.argv:
+        try:
+            from enrich_blc_deals import enrich_catalogs
+
+            enrich_catalogs()
+        except Exception as exc:  # noqa: BLE001
+            print(f"Skipped deep-link enrichment ({exc}).")
 
     rebuild_bundle()
     return 0

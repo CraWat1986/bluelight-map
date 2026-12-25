@@ -112,11 +112,24 @@
         <button id="card-close" type="button" class="close-x" aria-label="Close">&times;</button>
       </div>
       <h2 id="card-name" class="card-title"></h2>
-      <div id="card-offer" class="card-offer-box"></div>
-      <p id="card-meta" class="card-meta"></p>
-      <div class="card-actions">
-        <a id="card-gmaps" class="action-btn secondary" href="#" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
-        <a id="card-blc" class="action-btn primary" href="#" target="_blank" rel="noopener noreferrer">Open Blue Light Card &rarr;</a>
+      <div id="card-channels" class="channel-row"></div>
+      <div class="card-offer-box">
+        <div id="card-offer" class="card-offer-headline"></div>
+        <p id="card-details" class="card-details-text"></p>
+      </div>
+      <div id="card-how-box" class="card-how-box">
+        <div class="card-section-label">How to claim this deal</div>
+        <p id="card-how" class="card-how-text"></p>
+      </div>
+      <div id="card-meta" class="card-meta"></div>
+      <div class="card-primary-action">
+        <a id="card-blc" class="action-btn primary full" href="#" target="_blank" rel="noopener noreferrer">Open in Blue Light Card App &rarr;</a>
+        <div id="card-app-hint" class="card-app-hint">Opens this exact brand directly in your logged-in Blue Light Card app on iPhone &amp; Android</div>
+      </div>
+      <div class="card-actions-secondary">
+        <a id="card-gmaps" class="action-btn secondary" href="#" target="_blank" rel="noopener noreferrer">Google Maps</a>
+        <a id="card-my-card" class="action-btn secondary" href="https://www.bluelightcard.co.uk/your-card" target="_blank" rel="noopener noreferrer">Show My Card</a>
+        <a id="card-public-info" class="action-btn secondary hidden" href="#" target="_blank" rel="noopener noreferrer">Web Info</a>
       </div>
     </section>
 
@@ -152,8 +165,8 @@
           <h3>How this map works</h3>
           <ul class="help-list">
             <li><strong>See deals on the map:</strong> Pan or zoom anywhere in the UK—the map automatically loads nearby Blue Light Card chains with the store name and deal summary printed right on the map.</li>
-            <li><strong>Search simply:</strong> Type a everyday need (like <code>coffee</code>, <code>tyres</code>, <code>hotels</code>, <code>trainers</code>), a brand (<code>Nando's</code>, <code>ASOS</code>), or a UK postcode/town (<code>M1 1AE</code>, <code>Bristol</code>).</li>
-            <li><strong>Redeeming a deal:</strong> Tap any store and hit <strong>Open Blue Light Card &rarr;</strong> to jump straight to your BLC app for the live code or virtual card.</li>
+            <li><strong>Search for anything:</strong> Type what you want to buy (like <code>air fryer</code>, <code>running shoes</code>, <code>tyres</code>, <code>perfume</code>) for store recommendations, a brand (<code>Nando's</code>, <code>ASOS</code>), or a UK postcode/town.</li>
+            <li><strong>Open directly in your BLC app:</strong> Tap any deal for full details and redemption steps, then tap <strong>Open [Brand] in BLC App &rarr;</strong> to jump straight to that specific brand inside your already-logged-in Blue Light Card app (or tap <strong>Show My Card</strong> at the till).</li>
           </ul>
         </section>
 

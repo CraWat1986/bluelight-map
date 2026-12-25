@@ -163,10 +163,17 @@
     cardDist: document.getElementById("card-dist"),
     cardClose: document.getElementById("card-close"),
     cardName: document.getElementById("card-name"),
+    cardChannels: document.getElementById("card-channels"),
     cardOffer: document.getElementById("card-offer"),
+    cardDetails: document.getElementById("card-details"),
+    cardHowBox: document.getElementById("card-how-box"),
+    cardHow: document.getElementById("card-how"),
     cardMeta: document.getElementById("card-meta"),
     cardGmaps: document.getElementById("card-gmaps"),
     cardBlc: document.getElementById("card-blc"),
+    cardAppHint: document.getElementById("card-app-hint"),
+    cardMyCard: document.getElementById("card-my-card"),
+    cardPublicInfo: document.getElementById("card-public-info"),
     drawerBackdrop: document.getElementById("drawer-backdrop"),
     drawer: document.getElementById("drawer"),
     drawerClose: document.getElementById("drawer-close"),
@@ -752,12 +759,19 @@
         subcategory: brand.subcategory,
         redemption: brand.redemption,
         offer: brand.offer,
+        details: brand.details || "",
+        howToUse: brand.howToUse || "",
+        channels: brand.channels || [],
         shortDeal: buildShortMapDeal(brand.offer, brand.redemption),
-        blcUrl: brand.blcUrl,
+        appUrl: brand.appUrl || brand.blcUrl,
+        blcUrl: brand.appUrl || brand.blcUrl,
+        publicUrl: brand.publicUrl || "",
         lat,
         lon,
         address,
         openingHours: tags.opening_hours || "",
+        phone: tags.phone || tags["contact:phone"] || "",
+        website: tags.website || tags["contact:website"] || "",
         distanceKm: haversineKm(ref.lat, ref.lon, lat, lon),
         richness: (address ? 2 : 0) + (tags.opening_hours ? 1 : 0),
       });
@@ -1020,6 +1034,10 @@ out center tags;`;
     el.dealCarousel.appendChild(frag);
   }
 
+  function buildFallbackAppUrl(name) {
+    return `https://www.bluelightcard.co.uk/search?q=${encodeURIComponent(name || "Blue Light Card")}`;
+  }
+
   function selectPlace(p, fly) {
     state.selectedPlace = p;
     updateMapGeoJson();
@@ -1029,6 +1047,9 @@ out center tags;`;
     const cat = state.categories[p.category] || { shortLabel: p.category, color: "#1D4ED8" };
     const badge = extractSavingBadge(p.offer, p.redemption);
     const redLabel = window.BlcExporter.REDEMPTION_LABELS[p.redemption] || p.redemption || "";
+    const brandLabel = p.brandName || p.displayName;
+    const appLink = p.appUrl || p.blcUrl || buildFallbackAppUrl(brandLabel);
+    const isDirectCompany = appLink.includes("/company?cid=");
 
     el.cardSaving.textContent = badge.text;
     el.cardSaving.className = "saving-pill " + badge.cls;
@@ -1036,12 +1057,73 @@ out center tags;`;
     el.cardCat.style.background = cat.color;
     el.cardDist.textContent = formatMiles(p.distanceKm);
     el.cardName.textContent = p.displayName;
+
+    // Channel tags + direct BLC app link badge
+    const chans = Array.isArray(p.channels) && p.channels.length ? p.channels : [redLabel].filter(Boolean);
+    const chipHtml = [
+      `<span class="channel-chip direct">${isDirectCompany ? "Direct BLC App Page" : "BLC App Search Link"}</span>`,
+      ...chans.map((c) => `<span class="channel-chip">${esc(c)}</span>`),
+    ].join("");
+    el.cardChannels.innerHTML = chipHtml;
+
+    // Full deal overview + richer description
     el.cardOffer.textContent = p.offer;
-    el.cardMeta.textContent = [redLabel, p.address, p.openingHours].filter(Boolean).join(" · ");
+    if (p.details && p.details.toLowerCase() !== String(p.offer || "").toLowerCase()) {
+      el.cardDetails.textContent = p.details;
+      el.cardDetails.classList.remove("hidden");
+    } else {
+      el.cardDetails.textContent = "";
+      el.cardDetails.classList.add("hidden");
+    }
+
+    // Step-by-step how to claim
+    const howText =
+      p.howToUse ||
+      (p.redemption === "in-store"
+        ? `Show your physical or digital Blue Light Card at the till before paying. Tap Open ${brandLabel} in BLC App to check current terms.`
+        : `Tap Open ${brandLabel} in BLC App to view live member discount rates, codes, or Shopping Cards.`);
+    el.cardHow.textContent = howText;
+
+    // Branch details (Type, Address, Hours, Phone, Website)
+    const metaRows = [];
+    if (p.subcategory) metaRows.push(`<div class="card-meta-row"><strong>Type:</strong> <span>${esc(p.subcategory)}</span></div>`);
+    if (p.address) metaRows.push(`<div class="card-meta-row"><strong>Address:</strong> <span>${esc(p.address)}</span></div>`);
+    if (p.openingHours) metaRows.push(`<div class="card-meta-row"><strong>Hours:</strong> <span>${esc(p.openingHours)}</span></div>`);
+    if (p.phone) {
+      metaRows.push(
+        `<div class="card-meta-row"><strong>Phone:</strong> <a href="tel:${esc(p.phone.replace(/\s+/g, ""))}">${esc(
+          p.phone
+        )}</a></div>`
+      );
+    }
+    if (p.website && /^https?:\/\//i.test(p.website)) {
+      metaRows.push(
+        `<div class="card-meta-row"><strong>Store site:</strong> <a href="${esc(
+          p.website
+        )}" target="_blank" rel="noopener noreferrer">${esc(p.website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""))}</a></div>`
+      );
+    }
+    el.cardMeta.innerHTML = metaRows.join("");
+    el.cardMeta.classList.toggle("hidden", !metaRows.length);
+
+    // Primary direct app deep link + explanatory hint
+    el.cardBlc.href = appLink;
+    el.cardBlc.textContent = `Open ${brandLabel} in BLC App →`;
+    el.cardAppHint.textContent = isDirectCompany
+      ? `Opens ${brandLabel}'s specific offer page directly inside your logged-in Blue Light Card app`
+      : `Opens ${brandLabel} search directly inside your logged-in Blue Light Card app`;
+
+    // Secondary buttons: Directions, Show My Digital Card in BLC App, and Public Web Info
     el.cardGmaps.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
       `${p.displayName} ${p.lat.toFixed(6)},${p.lon.toFixed(6)}`
     )}`;
-    el.cardBlc.href = p.blcUrl || "https://www.bluelightcard.co.uk/en/our-brands";
+    el.cardMyCard.href = "https://www.bluelightcard.co.uk/your-card";
+    if (p.publicUrl) {
+      el.cardPublicInfo.href = p.publicUrl;
+      el.cardPublicInfo.classList.remove("hidden");
+    } else {
+      el.cardPublicInfo.classList.add("hidden");
+    }
 
     el.placeCard.classList.remove("hidden");
     el.bottomTray.classList.add("hidden");
@@ -1381,6 +1463,14 @@ out center tags;`;
     filtered.slice(0, 200).forEach((b) => {
       const near = nearbyCounts.get(b.id) || 0;
       const isFav = state.favBrandIds.has(b.id);
+      const appLink = b.appUrl || b.blcUrl || buildFallbackAppUrl(b.name);
+      const isDirect = appLink.includes("/company?cid=");
+      const chans = Array.isArray(b.channels) && b.channels.length ? b.channels : [];
+      const chipRow = [
+        `<span class="channel-chip direct">${isDirect ? "Direct BLC App Page" : "BLC App Search"}</span>`,
+        ...chans.map((c) => `<span class="channel-chip">${esc(c)}</span>`),
+      ].join("");
+      const showDetails = b.details && b.details.toLowerCase() !== String(b.offer || "").toLowerCase();
       const card = document.createElement("article");
       card.className = "list-card";
       card.innerHTML = `
@@ -1393,14 +1483,24 @@ out center tags;`;
             <button type="button" class="fav-star ${isFav ? "on" : ""}" aria-label="Save favourite">&#9733;</button>
           </div>
         </div>
-        <p class="list-card-offer">${esc(b.offer)}</p>
+        <div class="channel-row" style="margin:6px 0 4px;">${chipRow}</div>
+        <p class="list-card-offer" style="font-weight:600;color:var(--navy);">${esc(b.offer)}</p>
+        ${showDetails ? `<p class="list-card-details">${esc(b.details)}</p>` : ""}
+        ${b.howToUse ? `<div class="list-card-how"><strong>How to claim:</strong> ${esc(b.howToUse)}</div>` : ""}
         <div class="list-card-actions">
           <a class="action-btn primary" style="padding:7px 11px;font-size:12px;" href="${esc(
-            b.blcUrl || "https://www.bluelightcard.co.uk/en/our-brands"
-          )}" target="_blank" rel="noopener noreferrer">Open Blue Light Card &rarr;</a>
+            appLink
+          )}" target="_blank" rel="noopener noreferrer">Open ${esc(b.name)} in BLC App &rarr;</a>
           ${
             near
               ? `<button type="button" class="action-btn secondary show-map-btn" style="padding:7px 11px;font-size:12px;">Show on map</button>`
+              : ""
+          }
+          ${
+            b.publicUrl
+              ? `<a class="mini-btn-secondary" href="${esc(
+                  b.publicUrl
+                )}" target="_blank" rel="noopener noreferrer">Web Info</a>`
               : ""
           }
         </div>

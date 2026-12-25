@@ -77,13 +77,16 @@
         .map((p) => {
           const redemptionText =
             REDEMPTION_LABELS[p.redemption] || p.redemption || "Check BLC app";
+          const appLink = p.appUrl || p.blcUrl || "";
           const descLines = [
             `Offer: ${p.offer}`,
-            `How to use: ${redemptionText}`,
+            p.details ? `Details: ${p.details}` : null,
+            `How to claim: ${p.howToUse || redemptionText}`,
             p.subcategory ? `Type: ${p.subcategory}` : null,
             p.address ? `Address: ${p.address}` : null,
             p.openingHours ? `Hours: ${p.openingHours}` : null,
-            p.blcUrl ? `Blue Light Card: ${p.blcUrl}` : null,
+            appLink ? `Open in BLC App: ${appLink}` : null,
+            p.publicUrl ? `Web Info: ${p.publicUrl}` : null,
           ].filter(Boolean);
 
           return `      <Placemark>
@@ -94,9 +97,10 @@
           <Data name="Brand"><value>${escapeXml(p.brandName || p.name)}</value></Data>
           <Data name="Category"><value>${escapeXml(catMeta.label)}</value></Data>
           <Data name="Offer"><value>${escapeXml(p.offer)}</value></Data>
-          <Data name="Redemption"><value>${escapeXml(redemptionText)}</value></Data>
+          <Data name="Details"><value>${escapeXml(p.details || "")}</value></Data>
+          <Data name="HowToClaim"><value>${escapeXml(p.howToUse || redemptionText)}</value></Data>
           <Data name="Address"><value>${escapeXml(p.address || "")}</value></Data>
-          <Data name="BLC_URL"><value>${escapeXml(p.blcUrl || "")}</value></Data>
+          <Data name="BLC_App_URL"><value>${escapeXml(appLink)}</value></Data>
         </ExtendedData>
         <Point>
           <coordinates>${Number(p.lon).toFixed(6)},${Number(p.lat).toFixed(6)},0</coordinates>
