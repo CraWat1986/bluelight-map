@@ -153,11 +153,12 @@
     "Hungry Horse": {
       "where": "till",
       "offer": "15% off food, every day",
-      "note": "Sometimes boosted to 20%."
+      "note": "Not on bank holidays or special days, or with other offers. Most you can save is £30. Sometimes boosted to 20%."
     },
     "Farmhouse Inns": {
       "where": "till",
-      "offer": "15% off food, every day"
+      "offer": "15% off food, Mon-Sat",
+      "note": "Owned by Greene King. From the chain’s own website: show the QR code when you order. Not Sundays, bank holidays or special days, and not with other offers. Most you can save is £30."
     },
     "Heritage Pubs": {
       "where": "till",

@@ -337,6 +337,11 @@
       if (brand) return pickBrand(brand);
       const item = F.itemFor(q);
       if (item && item.whole) return pickItem(item);
+      // A single pub or shop typed by its own name, such as Wingfield Farm.
+      const known = allPlaces().filter((p) => F.norm(p.name) === F.norm(q)).sort((a, b) => km(from(), a) - km(from(), b))[0];
+      if (known) { only = null; closeSugg(); return showDeal(known.deal, known); }
+      const chain = finders.find((x) => x.osm.test(q));
+      if (chain) return pickBrand(chain.deal);
       const city = CITIES[F.norm(q)];
       if (city) return goTo(city[0], city[1], city[2]);
       const towns = await townsLike(q), like = F.brandsLike(q, deals), t = towns[0];

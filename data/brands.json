@@ -4723,7 +4723,7 @@
       "subcategory": "Pubs & Carvery",
       "redemption": "in-store",
       "offer": "15% off food, Mon-Sat (Greene King)",
-      "osmRegex": "^Farmhouse Inns?",
+      "osmRegex": "^Farmhouse Inns?|^(The )?(allerton hall farm|ash tree farm|barley farm|beechwood farm|birchwood farm|bluebell farm|bramley farm|brindley farm|cedar tree farm|chapelford farm|chestnut tree farm|coppice wood farm|dearne valley farm|dyce farm|elginhaugh farm|elmwood farm|evenwood farm|green oak farm|gynsills farm|half penny farm|hawthorne farm|heathfield farm|hillfield farm|hobby horse farm|holly tree farm|juniper farm|king'?s mill farm|kingsway farm|langbrook farm|larch wood farm|lymewood farm|maypole farm|middlemarch farm|monk'?s bridge farm|oak tree farm|pear tree farm|pine tree farm|plum tree farm|poppy field farm|primrose farm|red burn farm|redwood farm|riverside farm|robin'?s farm|rookery wood farm|sycamore farm|wallace well farm|walnut tree farm|waterfold farm|wearside farm|westgate farm|wheatsheaf farm|windmill farm|wingfield farm|winter stream farm|woodfield farm)$",
       "websiteRegex": "farmhouseinns[.]co[.]uk",
       "details": "Farmhouse Inns (part of Greene King) offers Blue Light Card members 15% off food from Monday to Saturday at participating carvery pubs across the UK.",
       "howToUse": "Open Farmhouse Inns in the Blue Light Card app to show your QR/discount code at the till when ordering food.",
