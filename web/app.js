@@ -300,17 +300,22 @@
     return null;
   }
 
+  function brandMatchesKeyword(brandName, kw) {
+    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|\\b)${escaped}($|\\b)`, "i").test(brandName);
+  }
+
   function getRecommendedBrandsFor(rec) {
     if (!rec || !rec.keywords) return [];
     const onMapIds = new Set(getAllPlaces().map((p) => p.brandId));
     return state.allBrands
-      .filter((b) => {
-        const hay = `${b.name} ${b.offer}`.toLowerCase();
-        return rec.keywords.some((kw) => hay.includes(kw));
-      })
+      .filter((b) => rec.keywords.some((kw) => brandMatchesKeyword(b.name, kw)))
       .sort((a, b) => {
+        const ia = rec.keywords.findIndex((kw) => brandMatchesKeyword(a.name, kw));
+        const ib = rec.keywords.findIndex((kw) => brandMatchesKeyword(b.name, kw));
         const aMap = onMapIds.has(a.id) ? 0 : 1;
         const bMap = onMapIds.has(b.id) ? 0 : 1;
+        if (ia !== ib) return ia - ib;
         if (aMap !== bMap) return aMap - bMap;
         return a.name.localeCompare(b.name);
       });
@@ -384,7 +389,7 @@
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
         cluster: true,
-        clusterMaxZoom: 13.5,
+        clusterMaxZoom: 13,
         clusterRadius: 42,
       });
 
@@ -445,32 +450,45 @@
         },
       });
 
-      // TWO-LINE ON-MAP DEAL OVERVIEW: Store name + Short deal summary directly on the map!
+      // Line 1 on map: Store Name (bold navy)
       map.addLayer({
         id: "unclustered-label",
         type: "symbol",
         source: "blc-places",
-        minzoom: 13.4,
+        minzoom: 13.5,
         filter: ["!", ["has", "point_count"]],
         layout: {
-          "text-field": [
-            "format",
-            ["get", "displayName"],
-            { "font-scale": 1.0 },
-            "\n",
-            {},
-            ["get", "shortDeal"],
-            { "font-scale": 0.88, "text-color": "#047857" },
-          ],
+          "text-field": ["get", "displayName"],
           "text-font": ["Noto Sans Bold"],
           "text-size": 11.5,
-          "text-offset": [0, 1.25],
+          "text-offset": [0, 1.15],
           "text-anchor": "top",
-          "text-line-height": 1.15,
           "text-optional": true,
         },
         paint: {
           "text-color": "#0b2545",
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 2.0,
+        },
+      });
+
+      // Line 2 on map: Short Deal Overview (crisp emerald green) right beneath the store name!
+      map.addLayer({
+        id: "unclustered-deal",
+        type: "symbol",
+        source: "blc-places",
+        minzoom: 14.0,
+        filter: ["!", ["has", "point_count"]],
+        layout: {
+          "text-field": ["get", "shortDeal"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 10.5,
+          "text-offset": [0, 2.45],
+          "text-anchor": "top",
+          "text-optional": true,
+        },
+        paint: {
+          "text-color": "#047857",
           "text-halo-color": "#ffffff",
           "text-halo-width": 2.0,
         },
@@ -486,7 +504,7 @@
         });
       });
 
-      ["unclustered-point", "unclustered-label"].forEach((layer) => {
+      ["unclustered-point", "unclustered-label", "unclustered-deal"].forEach((layer) => {
         map.on("click", layer, (e) => {
           if (state.pickMode) return;
           const feat = e.features && e.features[0];
@@ -541,7 +559,7 @@
           return;
         }
         const hit = map.queryRenderedFeatures(e.point, {
-          layers: ["clusters", "unclustered-point", "unclustered-label"],
+          layers: ["clusters", "unclustered-point", "unclustered-label", "unclustered-deal"],
         });
         if (!hit.length) closePlaceCard();
       });
@@ -873,8 +891,13 @@ out center tags;`;
       return false;
     }
     if (state.activeRecommendation && state.activeRecommendation.keywords) {
-      const hay = `${p.displayName} ${p.brandName} ${p.subcategory} ${p.offer}`.toLowerCase();
-      if (!state.activeRecommendation.keywords.some((kw) => hay.includes(kw))) return false;
+      if (
+        !state.activeRecommendation.keywords.some(
+          (kw) => brandMatchesKeyword(p.brandName, kw) || brandMatchesKeyword(p.displayName, kw)
+        )
+      ) {
+        return false;
+      }
     } else if (state.textFilter) {
       const hay = `${p.displayName} ${p.brandName} ${p.offer} ${p.address} ${p.subcategory}`.toLowerCase();
       if (!hay.includes(state.textFilter.toLowerCase())) return false;
@@ -895,8 +918,7 @@ out center tags;`;
     const filt = FILTERS.find((f) => f.id === state.activeFilter) || FILTERS[0];
     return state.allBrands.filter((b) => {
       if (state.activeRecommendation && state.activeRecommendation.keywords) {
-        const hay = `${b.name} ${b.offer}`.toLowerCase();
-        return state.activeRecommendation.keywords.some((kw) => hay.includes(kw));
+        return state.activeRecommendation.keywords.some((kw) => brandMatchesKeyword(b.name, kw));
       }
       if (state.textFilter) {
         return `${b.name} ${b.offer}`.toLowerCase().includes(state.textFilter.toLowerCase());
@@ -1085,10 +1107,9 @@ out center tags;`;
     const rec = matchProductRecommendation(low);
     if (rec) {
       const recBrands = getRecommendedBrandsFor(rec);
-      const mapPlacesNow = getAllPlaces().filter((p) => {
-        const hay = `${p.displayName} ${p.brandName} ${p.subcategory} ${p.offer}`.toLowerCase();
-        return rec.keywords.some((kw) => hay.includes(kw));
-      });
+      const mapPlacesNow = getAllPlaces().filter((p) =>
+        rec.keywords.some((kw) => brandMatchesKeyword(p.brandName, kw) || brandMatchesKeyword(p.displayName, kw))
+      );
       const previewNames = recBrands.slice(0, 5).map((b) => b.name).join(", ");
       sections.push(
         `<div class="drop-group-title">Where to buy &ldquo;${esc(q)}&rdquo; with Blue Light Card</div>` +
@@ -1331,7 +1352,7 @@ out center tags;`;
       if (q) {
         const hay = `${b.name} ${b.offer}`.toLowerCase();
         const direct = hay.includes(q);
-        const syn = rec && rec.keywords && rec.keywords.some((kw) => hay.includes(kw));
+        const syn = rec && rec.keywords && rec.keywords.some((kw) => brandMatchesKeyword(b.name, kw));
         if (!direct && !syn) return false;
       }
       return true;
@@ -1341,6 +1362,13 @@ out center tags;`;
       const fa = state.favBrandIds.has(a.id) ? 0 : 1;
       const fb = state.favBrandIds.has(b.id) ? 0 : 1;
       if (fa !== fb) return fa - fb;
+      if (rec && rec.keywords) {
+        const ia = rec.keywords.findIndex((kw) => brandMatchesKeyword(a.name, kw));
+        const ib = rec.keywords.findIndex((kw) => brandMatchesKeyword(b.name, kw));
+        const ra = ia === -1 ? 999 : ia;
+        const rb = ib === -1 ? 999 : ib;
+        if (ra !== rb) return ra - rb;
+      }
       const na = nearbyCounts.get(a.id) || 0;
       const nb = nearbyCounts.get(b.id) || 0;
       if (na !== nb) return nb - na;
