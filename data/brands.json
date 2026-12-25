@@ -2007,6 +2007,656 @@
       "offer": "Discounted Shopping Card & member cafe savings",
       "osmRegex": "^Costa( Coffee)?$",
       "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards"
+    },
+    {
+      "id": "alton-towers",
+      "name": "Alton Towers Resort",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin attraction tickets",
+      "osmRegex": "^Alton Towers",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "thorpe-park",
+      "name": "Thorpe Park",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin attraction tickets",
+      "osmRegex": "^Thorpe Park",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "legoland",
+      "name": "LEGOLAND Windsor",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin attraction tickets",
+      "osmRegex": "^LEGOLAND",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "chessington",
+      "name": "Chessington World of Adventures",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin attraction tickets",
+      "osmRegex": "^Chessington World of Adventures",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "london-zoo",
+      "name": "London Zoo",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted ZSL admission",
+      "osmRegex": "^(ZSL )?London Zoo$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "chester-zoo",
+      "name": "Chester Zoo",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member zoo admission savings",
+      "osmRegex": "^Chester Zoo$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "twycross-zoo",
+      "name": "Twycross Zoo",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member zoo admission savings",
+      "osmRegex": "^Twycross Zoo$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "knowsley-safari",
+      "name": "Knowsley Safari Park",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member safari admission savings",
+      "osmRegex": "^Knowsley Safari",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "yorkshire-wildlife",
+      "name": "Yorkshire Wildlife Park",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member wildlife park savings",
+      "osmRegex": "^Yorkshire Wildlife Park",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "drayton-manor",
+      "name": "Drayton Manor",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member theme park discount",
+      "osmRegex": "^Drayton Manor",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "warwick-castle",
+      "name": "Warwick Castle",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin admission",
+      "osmRegex": "^Warwick Castle$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "kew-gardens",
+      "name": "Kew Gardens",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member garden admission savings",
+      "osmRegex": "^(Royal Botanic Gardens, )?Kew$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "gravity",
+      "name": "Gravity Active",
+      "category": "leisure",
+      "subcategory": "Days Out & Activities",
+      "redemption": "voucher",
+      "offer": "Member trampoline & activity discount",
+      "osmRegex": "^Gravity( Active| MAX)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "butlins",
+      "name": "Butlin's",
+      "category": "leisure",
+      "subcategory": "Hotels & Stays",
+      "redemption": "voucher",
+      "offer": "Member holiday resort savings",
+      "osmRegex": "^Butlin'?s",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "haven",
+      "name": "Haven Holiday Parks",
+      "category": "leisure",
+      "subcategory": "Hotels & Stays",
+      "redemption": "voucher",
+      "offer": "Member holiday park savings",
+      "osmRegex": "^Haven( Holiday)?",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "parkdean",
+      "name": "Parkdean Resorts",
+      "category": "leisure",
+      "subcategory": "Hotels & Stays",
+      "redemption": "voucher",
+      "offer": "Member holiday park savings",
+      "osmRegex": "^Parkdean",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "best-western",
+      "name": "Best Western",
+      "category": "leisure",
+      "subcategory": "Hotels & Stays",
+      "redemption": "voucher",
+      "offer": "Member hotel stay discount",
+      "osmRegex": "^Best Western",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "f1-arcade",
+      "name": "F1 Arcade",
+      "category": "leisure",
+      "subcategory": "Days Out & Activities",
+      "redemption": "voucher",
+      "offer": "Member racing simulator discount",
+      "osmRegex": "^F1 Arcade$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "lego-store",
+      "name": "LEGO Store",
+      "category": "retail",
+      "subcategory": "Toys & Hobbies",
+      "redemption": "in-store",
+      "offer": "Member LEGO savings (check BLC terms)",
+      "osmRegex": "^(The )?LEGO( Store)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "hamleys",
+      "name": "Hamleys",
+      "category": "retail",
+      "subcategory": "Toys & Hobbies",
+      "redemption": "in-store",
+      "offer": "Member toy shop discount",
+      "osmRegex": "^Hamleys$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "disney-store",
+      "name": "Disney Store",
+      "category": "retail",
+      "subcategory": "Toys & Hobbies",
+      "redemption": "in-store",
+      "offer": "Member Disney savings",
+      "osmRegex": "^(The )?Disney Store$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "ann-summers",
+      "name": "Ann Summers",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion & lingerie discount",
+      "osmRegex": "^Ann Summers$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "boux-avenue",
+      "name": "Boux Avenue",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member lingerie & loungewear discount",
+      "osmRegex": "^Boux Avenue$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "molton-brown",
+      "name": "Molton Brown",
+      "category": "retail",
+      "subcategory": "Health & Beauty",
+      "redemption": "in-store",
+      "offer": "Member fragrance & bath discount",
+      "osmRegex": "^Molton Brown$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "jo-malone",
+      "name": "Jo Malone London",
+      "category": "retail",
+      "subcategory": "Health & Beauty",
+      "redemption": "in-store",
+      "offer": "Member fragrance savings",
+      "osmRegex": "^Jo Malone( London)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "neals-yard",
+      "name": "Neal's Yard Remedies",
+      "category": "retail",
+      "subcategory": "Health & Beauty",
+      "redemption": "in-store",
+      "offer": "Member organic skincare discount",
+      "osmRegex": "^Neal'?s Yard( Remedies)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "nespresso",
+      "name": "Nespresso",
+      "category": "retail",
+      "subcategory": "DIY, Home & Tech",
+      "redemption": "in-store",
+      "offer": "Member coffee machine & pod savings",
+      "osmRegex": "^Nespresso( Boutique)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "thorntons",
+      "name": "Thorntons",
+      "category": "food",
+      "subcategory": "Coffee & Food on the Go",
+      "redemption": "in-store",
+      "offer": "Member chocolate savings",
+      "osmRegex": "^Thorntons$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "charles-clinkard",
+      "name": "Charles Clinkard",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member footwear discount",
+      "osmRegex": "^Charles Clinkard$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "jones-bootmaker",
+      "name": "Jones Bootmaker",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member footwear discount",
+      "osmRegex": "^Jones( Bootmaker)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "size-shoes",
+      "name": "size?",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member footwear & streetwear discount",
+      "osmRegex": "^size[?]$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "offspring",
+      "name": "Offspring",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member trainers discount",
+      "osmRegex": "^Offspring$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "vans",
+      "name": "Vans",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member footwear & apparel discount",
+      "osmRegex": "^Vans$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "timberland",
+      "name": "Timberland",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member boots & apparel discount",
+      "osmRegex": "^Timberland$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "adidas",
+      "name": "adidas",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "shopping-card",
+      "offer": "Shopping Card (from ~9% off) & member offers",
+      "osmRegex": "^adidas$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "nike",
+      "name": "Nike",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "shopping-card",
+      "offer": "Shopping Card (from ~5% off) & member offers",
+      "osmRegex": "^Nike( Town| Store| Factory Store)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "new-balance",
+      "name": "New Balance",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member trainers & sportswear discount",
+      "osmRegex": "^New Balance$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "under-armour",
+      "name": "Under Armour",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member sportswear discount",
+      "osmRegex": "^Under Armour$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "lululemon",
+      "name": "lululemon",
+      "category": "retail",
+      "subcategory": "Outdoor & Sports",
+      "redemption": "shopping-card",
+      "offer": "Shopping Card (from ~4% off) & member offers",
+      "osmRegex": "^lululemon$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "sweaty-betty",
+      "name": "Sweaty Betty",
+      "category": "retail",
+      "subcategory": "Outdoor & Sports",
+      "redemption": "in-store",
+      "offer": "Member activewear discount",
+      "osmRegex": "^Sweaty Betty$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "american-golf",
+      "name": "American Golf",
+      "category": "retail",
+      "subcategory": "Outdoor & Sports",
+      "redemption": "in-store",
+      "offer": "Member golf equipment discount",
+      "osmRegex": "^American Golf$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "tog24",
+      "name": "TOG24",
+      "category": "retail",
+      "subcategory": "Outdoor & Sports",
+      "redemption": "in-store",
+      "offer": "Member outdoor clothing discount",
+      "osmRegex": "^TOG ?24$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "cotton-traders",
+      "name": "Cotton Traders",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Cotton Traders$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "mint-velvet",
+      "name": "Mint Velvet",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member womenswear discount",
+      "osmRegex": "^Mint Velvet$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "jigsaw",
+      "name": "Jigsaw",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Jigsaw$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "ted-baker",
+      "name": "Ted Baker",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^Ted Baker$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "tommy-hilfiger",
+      "name": "Tommy Hilfiger",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^Tommy Hilfiger$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "ralph-lauren",
+      "name": "Ralph Lauren",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^(Polo )?Ralph Lauren$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "french-connection",
+      "name": "French Connection",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^French Connection$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "jack-wills",
+      "name": "Jack Wills",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Jack Wills$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "hollister",
+      "name": "Hollister",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Hollister( Co[.]?)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "abercrombie",
+      "name": "Abercrombie & Fitch",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Abercrombie (&|and) Fitch$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "hawes-curtis",
+      "name": "Hawes & Curtis",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member menswear discount",
+      "osmRegex": "^Hawes (&|and) Curtis$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "suit-direct",
+      "name": "Suit Direct",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member menswear & suits discount",
+      "osmRegex": "^Suit Direct$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "paul-smith",
+      "name": "Paul Smith",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "shopping-card",
+      "offer": "Discounted Shopping Card (from ~4.5% off)",
+      "osmRegex": "^Paul Smith$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "anthropologie",
+      "name": "Anthropologie",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion & homeware discount",
+      "osmRegex": "^Anthropologie$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "other-stories",
+      "name": "& Other Stories",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^& Other Stories$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "weekday",
+      "name": "Weekday",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^Weekday$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "sunglass-hut",
+      "name": "Sunglass Hut",
+      "category": "retail",
+      "subcategory": "Jewellery & Accessories",
+      "redemption": "in-store",
+      "offer": "Member sunglasses discount",
+      "osmRegex": "^Sunglass Hut$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "chisholm-hunter",
+      "name": "Chisholm Hunter",
+      "category": "retail",
+      "subcategory": "Jewellery & Accessories",
+      "redemption": "in-store",
+      "offer": "Member jewellery & watches discount",
+      "osmRegex": "^Chisholm Hunter$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "liberty",
+      "name": "Liberty London",
+      "category": "retail",
+      "subcategory": "Department Stores",
+      "redemption": "shopping-card",
+      "offer": "Discounted Shopping Card (from ~4% off)",
+      "osmRegex": "^Liberty( London)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "hughes",
+      "name": "Hughes Electrical",
+      "category": "retail",
+      "subcategory": "DIY, Home & Tech",
+      "redemption": "in-store",
+      "offer": "Member electricals savings",
+      "osmRegex": "^Hughes( Electrical)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "carphone-warehouse",
+      "name": "Carphone Warehouse",
+      "category": "retail",
+      "subcategory": "Mobile & Tech",
+      "redemption": "in-store",
+      "offer": "£20 off SIM-free handsets & member offers",
+      "osmRegex": "^Carphone Warehouse$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/mobile-and-broadband-discounts"
+    },
+    {
+      "id": "furniture-village",
+      "name": "Furniture Village",
+      "category": "retail",
+      "subcategory": "DIY, Home & Tech",
+      "redemption": "in-store",
+      "offer": "Member furniture savings",
+      "osmRegex": "^Furniture Village$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/home-and-garden-discounts"
+    },
+    {
+      "id": "wilko",
+      "name": "wilko",
+      "category": "retail",
+      "subcategory": "DIY, Home & Tech",
+      "redemption": "in-store",
+      "offer": "Member home & garden savings",
+      "osmRegex": "^Wilko$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/home-and-garden-discounts"
     }
   ]
 }

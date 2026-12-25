@@ -2,10 +2,13 @@
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b2545" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Blue Light Map — UK Discount Map &amp; Google My Maps Exporter</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b2545'/><circle cx='16' cy='14' r='5' fill='%2338bdf8'/><path d='M16 28s-8-6.2-8-14a8 8 0 1 1 16 0c0 7.8-8 14-8 14z' fill='none' stroke='white' stroke-width='2.4'/></svg>" />
-  <meta name="description" content="Explore UK Blue Light Card participating high-street stores, restaurants, supermarkets, cinemas, gyms, and motoring centres on a live map, and export KML/GeoJSON overlays for Google My Maps." />
+  <meta name="description" content="Live UK map of 260+ Blue Light Card participating high-street stores, restaurants, supermarkets, cinemas, gyms, hotels, and motoring centres with GPS location and Google My Maps KML export." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,6 +20,8 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
   <style>
 :root {
   --navy-950: #081c36;
@@ -31,11 +36,11 @@
   --text: #102033;
   --text-muted: #52637a;
   --text-soft: #75869c;
-  --shadow-sm: 0 1px 2px rgba(8, 28, 54, 0.06);
-  --shadow-md: 0 6px 20px rgba(8, 28, 54, 0.12);
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --shadow-sm: 0 1px 3px rgba(8, 28, 54, 0.08);
+  --shadow-md: 0 6px 20px rgba(8, 28, 54, 0.14);
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
 }
 
 *,
@@ -53,6 +58,7 @@ body {
   color: var(--text);
   background: var(--surface-subtle);
   -webkit-font-smoothing: antialiased;
+  overflow: hidden;
 }
 
 .sr-only {
@@ -70,11 +76,11 @@ body {
   display: none !important;
 }
 
-/* Main split layout */
+/* Desktop split layout */
 .app-shell {
   display: grid;
-  grid-template-columns: 400px 1fr;
-  height: 100vh;
+  grid-template-columns: 390px 1fr;
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
 }
@@ -86,7 +92,7 @@ body {
   height: 100%;
   background: var(--surface);
   border-right: 1px solid var(--border);
-  z-index: 600;
+  z-index: 700;
   overflow: hidden;
 }
 
@@ -94,21 +100,20 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 18px 14px;
+  padding: 15px 16px 13px;
   background: var(--navy-900);
   color: #ffffff;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .brand-title-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 9px;
   background: linear-gradient(145deg, #2563eb, #134074);
   display: grid;
@@ -120,7 +125,7 @@ body {
 
 .brand-header h1 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.2;
@@ -128,13 +133,13 @@ body {
 
 .brand-header .subtitle {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: rgba(255, 255, 255, 0.74);
 }
 
 /* Search block */
 .search-section {
-  padding: 14px 16px 12px;
+  padding: 12px 14px 10px;
   background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
 }
@@ -148,20 +153,20 @@ body {
 .input-group input[type="text"] {
   flex: 1;
   min-width: 0;
-  padding: 9px 11px;
+  padding: 8px 11px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   font-size: 13.5px;
   font-family: inherit;
   color: var(--text);
   background: var(--surface);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .input-group input[type="text"]:focus,
 .compact-input:focus,
 .compact-select:focus,
-.pin-form input:focus {
+.pin-form input:focus,
+.pin-textarea:focus {
   outline: none;
   border-color: var(--navy-600);
   box-shadow: 0 0 0 3px rgba(29, 92, 168, 0.14);
@@ -172,21 +177,17 @@ body {
   color: #ffffff;
   border: 1px solid var(--navy-900);
   border-radius: var(--radius-sm);
-  padding: 9px 14px;
+  padding: 8px 14px;
   font-size: 13px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease;
 }
 
 .primary-btn:hover:not(:disabled) {
   background: var(--navy-600);
-}
-
-.primary-btn:active:not(:disabled) {
-  transform: translateY(1px);
 }
 
 .primary-btn:disabled {
@@ -199,7 +200,7 @@ body {
   color: var(--navy-900);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 9px 14px;
+  padding: 8px 13px;
   font-size: 13px;
   font-weight: 600;
   font-family: inherit;
@@ -207,15 +208,10 @@ body {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.secondary-btn:hover:not(:disabled) {
-  background: var(--navy-100);
-  border-color: var(--navy-600);
-}
-
+.secondary-btn:hover:not(:disabled),
 .secondary-btn.active {
   background: var(--navy-100);
   border-color: var(--navy-600);
-  color: var(--navy-900);
 }
 
 .icon-btn {
@@ -228,7 +224,6 @@ body {
   background: var(--surface);
   color: var(--text-muted);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .icon-btn:hover {
@@ -244,7 +239,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 9px;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -256,7 +251,7 @@ body {
 }
 
 .mono-badge {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11.5px;
   font-weight: 500;
   color: var(--navy-900);
@@ -264,41 +259,15 @@ body {
   border: 1px solid var(--border);
   border-radius: 5px;
   padding: 2px 7px;
-  min-width: 56px;
+  min-width: 58px;
   text-align: center;
-}
-
-.quick-cities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 9px;
-}
-
-.city-chip {
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 3px 9px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.city-chip:hover {
-  border-color: var(--navy-600);
-  color: var(--navy-800);
-  background: var(--navy-100);
 }
 
 .status-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 9px;
   padding: 7px 10px;
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -308,7 +277,8 @@ body {
   line-height: 1.35;
 }
 
-.status-dot {
+.status-dot,
+.peek-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -316,16 +286,19 @@ body {
   flex-shrink: 0;
 }
 
-.status-bar.loading .status-dot {
+.status-bar.loading .status-dot,
+.peek-dot.loading {
   background: #2563eb;
   animation: pulse 1.1s infinite ease-in-out;
 }
 
-.status-bar.ok .status-dot {
+.status-bar.ok .status-dot,
+.peek-dot.ok {
   background: #15803d;
 }
 
-.status-bar.error .status-dot {
+.status-bar.error .status-dot,
+.peek-dot.error {
   background: #dc2626;
 }
 
@@ -346,21 +319,16 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 11px 8px;
+  gap: 5px;
+  padding: 10px 6px;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.tab-btn:hover {
-  color: var(--navy-800);
 }
 
 .tab-btn.active {
@@ -371,7 +339,6 @@ body {
 .count-pill {
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
-  font-weight: 500;
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--surface-subtle);
@@ -397,24 +364,24 @@ body {
 
 /* Filters */
 .filter-controls {
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
   background: var(--surface);
 }
 
 .category-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .cat-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
@@ -424,12 +391,13 @@ body {
   font-weight: 600;
   color: var(--text);
   cursor: pointer;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
 }
 
 .cat-pill .swatch {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -443,18 +411,19 @@ body {
 .cat-pill.off {
   opacity: 0.42;
   background: var(--surface-subtle);
+  box-shadow: none;
 }
 
 .subfilter-row {
   display: grid;
-  grid-template-columns: 1fr 140px;
+  grid-template-columns: 1fr 135px;
   gap: 7px;
 }
 
 .compact-input,
 .compact-select {
   width: 100%;
-  padding: 7px 10px;
+  padding: 7px 9px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   font-size: 12.5px;
@@ -467,7 +436,7 @@ body {
 .places-list {
   flex: 1;
   overflow-y: auto;
-  padding: 10px 14px 18px;
+  padding: 10px 12px 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -476,10 +445,10 @@ body {
 .place-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 11px 12px;
+  padding: 10px 12px;
   background: var(--surface);
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .place-card:hover {
@@ -502,8 +471,8 @@ body {
 }
 
 .place-dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -524,7 +493,7 @@ body {
 }
 
 .place-offer {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   font-size: 12.5px;
   color: var(--navy-800);
   font-weight: 500;
@@ -536,7 +505,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 7px;
+  margin-top: 6px;
   font-size: 11.5px;
   color: var(--text-soft);
 }
@@ -554,7 +523,7 @@ body {
 
 .empty-state {
   text-align: center;
-  padding: 36px 20px;
+  padding: 32px 18px;
   color: var(--text-muted);
 }
 
@@ -571,25 +540,26 @@ body {
   line-height: 1.5;
 }
 
-/* Custom Pins tab */
-#panel-custom {
+/* Custom Pins & Export tabs */
+#panel-custom,
+#panel-export {
   overflow-y: auto;
-  padding: 14px 16px 20px;
+  padding: 12px 14px 20px;
   gap: 12px;
 }
 
 .custom-intro p {
-  margin: 0 0 10px;
+  margin: 0 0 9px;
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--text-muted);
 }
 
 .pin-form {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 12px;
+  gap: 8px;
+  padding: 11px;
   border-radius: var(--radius-md);
   background: var(--surface-subtle);
   border: 1px solid var(--border);
@@ -613,7 +583,8 @@ body {
   color: var(--text-muted);
 }
 
-.field input {
+.field input,
+.pin-textarea {
   width: 100%;
   padding: 7px 9px;
   border: 1px solid var(--border-strong);
@@ -621,6 +592,7 @@ body {
   font-size: 12.5px;
   font-family: inherit;
   background: var(--surface);
+  resize: vertical;
 }
 
 .custom-list-header {
@@ -630,14 +602,12 @@ body {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
-  padding-top: 4px;
 }
 
 .link-action {
   color: var(--navy-600);
   cursor: pointer;
   text-decoration: underline;
-  font-weight: 500;
 }
 
 .places-list.compact {
@@ -652,18 +622,6 @@ body {
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  padding: 2px 4px;
-}
-
-.delete-pin-btn:hover {
-  text-decoration: underline;
-}
-
-/* Export tab */
-#panel-export {
-  overflow-y: auto;
-  padding: 14px 16px 20px;
-  gap: 14px;
 }
 
 .metric-grid {
@@ -676,10 +634,10 @@ body {
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 11px 12px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .metric-label {
@@ -696,7 +654,7 @@ body {
 }
 
 .export-note {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   font-size: 12px;
   color: var(--text-muted);
   line-height: 1.45;
@@ -712,25 +670,25 @@ body {
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 13px 14px;
+  padding: 12px 13px;
 }
 
 .guide-box h2 {
   margin: 0 0 8px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--navy-900);
 }
 
 .guide-steps {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 17px;
   font-size: 12.5px;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--text-muted);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .guide-steps a {
@@ -739,9 +697,10 @@ body {
 }
 
 .guide-steps code,
-.disclaimer code {
+.disclaimer code,
+.custom-intro code {
   font-family: "JetBrains Mono", monospace;
-  font-size: 11.5px;
+  font-size: 11px;
   background: var(--surface);
   border: 1px solid var(--border);
   padding: 1px 4px;
@@ -751,7 +710,7 @@ body {
 .disclaimer {
   margin: 0;
   font-size: 11.5px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--text-soft);
 }
 
@@ -760,7 +719,7 @@ body {
   position: relative;
   height: 100%;
   width: 100%;
-  background: #dbe6f2;
+  background: #e8eef5;
 }
 
 .map-canvas {
@@ -773,7 +732,7 @@ body {
   top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 500;
+  z-index: 650;
   background: var(--navy-900);
   color: #ffffff;
   padding: 9px 14px;
@@ -800,7 +759,7 @@ body {
   position: absolute;
   top: 14px;
   right: 14px;
-  z-index: 450;
+  z-index: 500;
   display: flex;
   gap: 8px;
 }
@@ -809,14 +768,13 @@ body {
   background: var(--surface);
   color: var(--navy-900);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 8px 13px;
+  border-radius: 999px;
+  padding: 8px 14px;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
   box-shadow: var(--shadow-md);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
 }
 
 .float-btn:hover {
@@ -829,37 +787,103 @@ body {
   border-color: var(--navy-900);
 }
 
-.float-btn.accent:hover {
-  background: var(--navy-600);
+/* Floating GPS & Layer FABs */
+.map-fab-stack {
+  position: absolute;
+  right: 14px;
+  bottom: 26px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
 
-/* Custom Leaflet marker & popup polish */
+.fab-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--navy-900);
+  box-shadow: var(--shadow-md);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.fab-btn:hover {
+  background: var(--navy-100);
+}
+
+.fab-btn:active {
+  transform: scale(0.95);
+}
+
+/* Custom Leaflet pins & live GPS dot */
 .blc-marker-pin {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 2.5px solid #ffffff;
-  box-shadow: 0 2px 6px rgba(8, 28, 54, 0.35);
+  box-shadow: 0 2px 7px rgba(8, 28, 54, 0.36);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  transition: transform 0.15s ease;
 }
 
-.blc-marker-pin:hover {
-  transform: scale(1.16);
+.user-gps-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25), 0 2px 6px rgba(0, 0, 0, 0.25);
+  animation: gpsPulse 2.2s infinite ease-out;
 }
 
+@keyframes gpsPulse {
+  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45), 0 2px 6px rgba(0, 0, 0, 0.25); }
+  70% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0), 0 2px 6px rgba(0, 0, 0, 0.25); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0), 0 2px 6px rgba(0, 0, 0, 0.25); }
+}
+
+/* Custom MarkerCluster styling (crisp navy circles) */
+.blc-cluster {
+  background: rgba(11, 37, 69, 0.2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.blc-cluster-inner {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--navy-800);
+  color: #ffffff;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(8, 28, 54, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Popups */
 .leaflet-popup-content-wrapper {
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: var(--shadow-md);
 }
 
 .popup-body {
-  min-width: 215px;
+  min-width: 225px;
   font-family: "Inter", sans-serif;
 }
 
@@ -891,7 +915,7 @@ body {
 }
 
 .popup-addr {
-  margin: 0 0 8px;
+  margin: 0 0 9px;
   font-size: 11.5px;
   color: var(--text-muted);
   line-height: 1.4;
@@ -900,26 +924,37 @@ body {
 .popup-links {
   display: flex;
   gap: 8px;
-  padding-top: 7px;
+  padding-top: 8px;
   border-top: 1px solid var(--border);
   font-size: 12px;
 }
 
-.popup-links a {
-  color: var(--navy-600);
+.popup-btn {
+  flex: 1;
+  text-align: center;
+  padding: 6px 8px;
+  border-radius: 6px;
   font-weight: 600;
   text-decoration: none;
+  font-size: 12px;
 }
 
-.popup-links a:hover {
-  text-decoration: underline;
+.popup-btn.secondary {
+  background: var(--surface-subtle);
+  color: var(--navy-900);
+  border: 1px solid var(--border-strong);
+}
+
+.popup-btn.primary {
+  background: var(--navy-800);
+  color: #ffffff;
 }
 
 .mobile-only {
   display: none;
 }
 
-/* Responsive mobile sheet */
+/* Mobile-first full-screen map experience */
 @media (max-width: 860px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -931,33 +966,152 @@ body {
     inset: 0;
   }
 
+  .desktop-only-header,
+  .desktop-only-btn {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: block;
+  }
+
+  .mobile-top-overlay {
+    position: absolute;
+    top: max(10px, env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    z-index: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .mobile-search-pill {
+    pointer-events: auto;
+    display: flex;
+    gap: 6px;
+    padding: 5px 6px 5px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+
+  .mobile-search-pill input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    background: transparent;
+  }
+
+  .mobile-search-go {
+    border: none;
+    border-radius: 999px;
+    background: var(--navy-800);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 14px;
+    cursor: pointer;
+  }
+
+  .mobile-cat-strip {
+    pointer-events: auto;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .mobile-cat-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .map-floating-bar {
+    top: auto;
+    bottom: 84px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  .map-fab-stack {
+    right: 12px;
+    bottom: 84px;
+  }
+
+  .leaflet-top.leaflet-left {
+    top: 104px;
+  }
+
+  /* Bottom drawer starts peeked so full street map is visible immediately! */
   .sidebar {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 62vh;
+    height: 74dvh;
     border-right: none;
     border-top: 1px solid var(--border);
-    border-radius: 16px 16px 0 0;
-    box-shadow: 0 -8px 28px rgba(8, 28, 54, 0.16);
-    transition: height 0.22s ease;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -8px 28px rgba(8, 28, 54, 0.18);
+    transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .sidebar.collapsed {
     height: 68px;
   }
 
-  .mobile-only {
-    display: inline-flex;
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: #ffffff;
+  .mobile-peek-bar {
+    padding: 8px 16px 12px;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
   }
 
-  .map-floating-bar {
-    top: 12px;
-    right: 12px;
+  .sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    margin: 0 auto 8px;
+  }
+
+  .peek-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .peek-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .peek-left strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .peek-cta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--navy-600);
+    white-space: nowrap;
   }
 }
 
@@ -965,29 +1119,36 @@ body {
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Sidebar / Control Panel -->
-    <aside id="sidebar" class="sidebar" aria-label="Map controls and results">
-      <header class="brand-header">
+    <!-- Sidebar (Desktop left pane / Mobile collapsible bottom sheet starting peeked!) -->
+    <aside id="sidebar" class="sidebar collapsed" aria-label="Map controls and results">
+      <!-- Mobile peek handle bar -->
+      <div id="mobile-peek-bar" class="mobile-peek-bar mobile-only" role="button" tabindex="0" aria-label="Expand or collapse deal list">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="peek-row">
+          <div class="peek-left">
+            <span class="peek-dot" id="peek-status-dot"></span>
+            <strong id="peek-summary">Locating you...</strong>
+          </div>
+          <span id="peek-toggle-label" class="peek-cta">Show list &amp; export</span>
+        </div>
+      </div>
+
+      <header class="brand-header desktop-only-header">
         <div class="brand-title-row">
           <div class="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z" />
               <circle cx="12" cy="10" r="3" />
             </svg>
           </div>
           <div>
             <h1>Blue Light Map</h1>
-            <p class="subtitle">UK Discount Overlay &amp; Google My Maps Exporter</p>
+            <p class="subtitle">260+ UK BLC chains · Live GPS &amp; My Maps KML</p>
           </div>
         </div>
-        <button id="mobile-sheet-toggle" class="icon-btn mobile-only" type="button" aria-label="Toggle panel">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
       </header>
 
-      <!-- Location Search Form -->
+      <!-- Location Search & Radius (Desktop + expanded mobile) -->
       <section class="search-section" aria-label="Search UK location">
         <form id="location-form" class="search-form" autocomplete="off">
           <label for="location-input" class="sr-only">UK postcode or town/city</label>
@@ -995,48 +1156,37 @@ body {
             <input
               id="location-input"
               type="text"
-              placeholder="UK postcode or city (e.g. M1 1AE, Bristol)"
-              value="SW1A 1AA"
-              required
+              placeholder="UK postcode or town (e.g. M1 1AE, Leeds)"
             />
-            <button id="geolocate-btn" type="button" class="icon-btn" title="Use my current location" aria-label="Use my current location">
+            <button id="geolocate-btn" type="button" class="icon-btn" title="Use my live GPS location" aria-label="Use my live GPS location">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3" />
                 <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
               </svg>
             </button>
-            <button id="scan-btn" type="submit" class="primary-btn">Scan Area</button>
+            <button id="scan-btn" type="submit" class="primary-btn">Scan</button>
           </div>
 
           <div class="radius-row">
-            <label for="radius-slider">Search radius</label>
-            <input id="radius-slider" type="range" min="1" max="15" step="0.5" value="2.5" />
-            <span id="radius-value" class="mono-badge">2.5 km</span>
-          </div>
-
-          <div class="quick-cities" aria-label="Quick UK city presets">
-            <button type="button" class="city-chip" data-query="SW1A 1AA">London</button>
-            <button type="button" class="city-chip" data-query="M1 1AE">Manchester</button>
-            <button type="button" class="city-chip" data-query="B2 4QA">Birmingham</button>
-            <button type="button" class="city-chip" data-query="EH1 1YZ">Edinburgh</button>
-            <button type="button" class="city-chip" data-query="BS1 4TR">Bristol</button>
-            <button type="button" class="city-chip" data-query="LS1 4DY">Leeds</button>
+            <label for="radius-slider">Radius</label>
+            <input id="radius-slider" type="range" min="0.5" max="10" step="0.5" value="2" />
+            <span id="radius-value" class="mono-badge">2.0 mi</span>
           </div>
         </form>
 
         <div id="status-bar" class="status-bar" role="status" aria-live="polite">
           <span class="status-dot"></span>
-          <span id="status-text">Ready — enter a UK postcode and click Scan Area.</span>
+          <span id="status-text">Finding your location...</span>
         </div>
       </section>
 
       <!-- Navigation Tabs -->
       <nav class="tab-bar" role="tablist" aria-label="Panel views">
         <button id="tab-places" class="tab-btn active" role="tab" aria-selected="true" data-tab="places" type="button">
-          Places <span id="badge-places" class="count-pill">0</span>
+          Nearby <span id="badge-places" class="count-pill">0</span>
         </button>
         <button id="tab-custom" class="tab-btn" role="tab" aria-selected="false" data-tab="custom" type="button">
-          Local Pins <span id="badge-custom" class="count-pill">0</span>
+          Add Deals <span id="badge-custom" class="count-pill">0</span>
         </button>
         <button id="tab-export" class="tab-btn" role="tab" aria-selected="false" data-tab="export" type="button">
           Export Map
@@ -1067,8 +1217,8 @@ body {
 
         <div id="places-list" class="places-list" aria-live="polite">
           <div class="empty-state">
-            <p class="empty-title">No area scanned yet</p>
-            <p class="empty-copy">Pick a UK city chip or type any postcode above to pull live store branches from OpenStreetMap.</p>
+            <p class="empty-title">Scanning around your location...</p>
+            <p class="empty-copy">Allow GPS access for instant local deals, or type any UK postcode above.</p>
           </div>
         </div>
       </div>
@@ -1077,7 +1227,7 @@ body {
       <div id="panel-custom" class="tab-panel" role="tabpanel" aria-labelledby="tab-custom">
         <div class="custom-intro">
           <p>
-            Blue Light Card's <strong>Near You</strong> local independent offers are app-only. Add them in bulk by pasting <code>Name | Postcode | Offer</code> lines below, or drop a pin on the map.
+            Blue Light Card's <strong>Near You</strong> local independent shops are app-only. Add them in bulk by pasting <code>Name | Postcode | Offer</code> lines below, drop a pin on the map, or add any extra UK chain.
           </p>
           <button id="pick-on-map-btn" type="button" class="secondary-btn full-width">
             Drop a pin by clicking the map
@@ -1091,7 +1241,7 @@ body {
               id="bulk-paste-input"
               rows="3"
               placeholder="Corner Roast Coffee | SW1E 5JL | 15% off coffee&#10;High St Barber | M1 2BZ | 20% off cuts"
-              style="width:100%;padding:7px 9px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:12px;font-family:inherit;resize:vertical;"
+              class="pin-textarea"
             ></textarea>
           </div>
           <button id="bulk-import-btn" type="submit" class="primary-btn full-width">Geocode Postcodes &amp; Add Pins</button>
@@ -1099,8 +1249,8 @@ body {
 
         <form id="custom-brand-form" class="pin-form">
           <div class="field">
-            <label for="extra-brand-name">Add a national chain missing from our 194-brand list</label>
-            <input id="extra-brand-name" type="text" placeholder="e.g. Greggs, Costa, Waterstones" required />
+            <label for="extra-brand-name">Add a national chain not yet in our 261-brand list</label>
+            <input id="extra-brand-name" type="text" placeholder="e.g. Greggs, Waterstones" required />
           </div>
           <div class="field">
             <label for="extra-brand-offer">Offer summary</label>
@@ -1157,7 +1307,7 @@ body {
             </div>
           </div>
           <p class="export-note">
-            Exports reflect your currently active category &amp; redemption filters plus any saved Local Pins.
+            Exports include all visible branches for your current area, active filters, and any Local Pins you added.
           </p>
         </div>
 
@@ -1176,32 +1326,60 @@ body {
         <section class="guide-box" aria-label="How to load into Google Maps mobile app">
           <h2>Load into Google Maps on your phone</h2>
           <ol class="guide-steps">
-            <li>Go to <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">google.com/mymaps</a> on desktop or mobile browser and click <strong>Create a new map</strong>.</li>
-            <li>In the untitled layer, click <strong>Import</strong> and upload your downloaded <code>.kml</code> file.</li>
-            <li>Name your map (e.g. <em>Blue Light Card — Local</em>). All pins arrive colour-coded by category with offer details.</li>
-            <li>Open the <strong>Google Maps app</strong> on your phone → tap <strong>You / Saved</strong> → scroll to <strong>Maps</strong> → tap your BLC map to toggle the overlay on or off anytime.</li>
+            <li>Go to <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">google.com/mymaps</a> and tap <strong>Create a new map</strong>.</li>
+            <li>Tap <strong>Import</strong> on the default layer and upload your <code>.kml</code> file.</li>
+            <li>Open the <strong>Google Maps</strong> app &rarr; <strong>You / Saved</strong> &rarr; <strong>Maps</strong> &rarr; select your BLC map to toggle the overlay anytime.</li>
           </ol>
         </section>
 
         <p class="disclaimer">
-          Brand offers are compiled from public <code>bluelightcard.co.uk</code> listings; physical locations come from OpenStreetMap (ODbL). Always confirm latest offer T&amp;Cs in the Blue Light Card app before paying.
+          Covers 261 physical UK chains from public <code>bluelightcard.co.uk</code> listings; branch coordinates from OpenStreetMap (ODbL). Always confirm live T&amp;Cs inside the official Blue Light Card app.
         </p>
       </div>
     </aside>
 
-    <!-- Map Canvas -->
+    <!-- Full-Bleed Map Canvas -->
     <main class="map-stage" aria-label="Interactive UK discount map">
       <div id="map" class="map-canvas"></div>
+
+      <!-- Mobile floating search + quick category strip over full-screen map -->
+      <div class="mobile-top-overlay mobile-only">
+        <form id="mobile-search-form" class="mobile-search-pill" autocomplete="off">
+          <input id="mobile-location-input" type="text" placeholder="Search UK postcode or town..." aria-label="Search UK postcode or town" />
+          <button type="submit" class="mobile-search-go">Scan</button>
+        </form>
+        <div id="mobile-cat-strip" class="mobile-cat-strip" aria-label="Quick category filter"></div>
+      </div>
+
       <div id="map-banner" class="map-banner hidden" role="status">
-        Click anywhere on the map to capture coordinates for your local BLC pin.
+        Tap anywhere on the map to set your local BLC pin location.
         <button id="cancel-pick-btn" type="button" class="banner-cancel">Cancel</button>
       </div>
+
+      <!-- Floating Map Action Controls -->
       <div class="map-floating-bar">
         <button id="scan-viewport-btn" type="button" class="float-btn" title="Scan the area currently shown on the map">
-          Scan this map view
+          Search this area
         </button>
-        <button id="quick-export-kml" type="button" class="float-btn accent" title="Quick download KML for Google My Maps">
+        <button id="quick-export-kml" type="button" class="float-btn accent desktop-only-btn" title="Quick download KML for Google My Maps">
           Export KML
+        </button>
+      </div>
+
+      <!-- Bottom-right GPS & Map Style Controls -->
+      <div class="map-fab-stack">
+        <button id="fab-locate" type="button" class="fab-btn" title="Jump to my live GPS location" aria-label="Jump to my live GPS location">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.5" />
+            <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
+          </svg>
+        </button>
+        <button id="fab-layer" type="button" class="fab-btn" title="Switch map style (Clean / Detailed OSM)" aria-label="Switch map style">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+            <polyline points="2 17 12 22 22 17" />
+            <polyline points="2 12 12 17 22 12" />
+          </svg>
         </button>
       </div>
     </main>
@@ -1212,6 +1390,7 @@ body {
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>window.__EMBEDDED_BRANDS__ = {
   "metadata": {
     "source": "Publicly listed UK Blue Light Card brand directory (bluelightcard.co.uk/en/our-brands + category pages)",
@@ -3221,6 +3400,656 @@ body {
       "offer": "Discounted Shopping Card & member cafe savings",
       "osmRegex": "^Costa( Coffee)?$",
       "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards"
+    },
+    {
+      "id": "alton-towers",
+      "name": "Alton Towers Resort",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin attraction tickets",
+      "osmRegex": "^Alton Towers",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "thorpe-park",
+      "name": "Thorpe Park",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin attraction tickets",
+      "osmRegex": "^Thorpe Park",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "legoland",
+      "name": "LEGOLAND Windsor",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin attraction tickets",
+      "osmRegex": "^LEGOLAND",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "chessington",
+      "name": "Chessington World of Adventures",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin attraction tickets",
+      "osmRegex": "^Chessington World of Adventures",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "london-zoo",
+      "name": "London Zoo",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted ZSL admission",
+      "osmRegex": "^(ZSL )?London Zoo$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "chester-zoo",
+      "name": "Chester Zoo",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member zoo admission savings",
+      "osmRegex": "^Chester Zoo$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "twycross-zoo",
+      "name": "Twycross Zoo",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member zoo admission savings",
+      "osmRegex": "^Twycross Zoo$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "knowsley-safari",
+      "name": "Knowsley Safari Park",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member safari admission savings",
+      "osmRegex": "^Knowsley Safari",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "yorkshire-wildlife",
+      "name": "Yorkshire Wildlife Park",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member wildlife park savings",
+      "osmRegex": "^Yorkshire Wildlife Park",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "drayton-manor",
+      "name": "Drayton Manor",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member theme park discount",
+      "osmRegex": "^Drayton Manor",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "warwick-castle",
+      "name": "Warwick Castle",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Discounted Merlin admission",
+      "osmRegex": "^Warwick Castle$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "kew-gardens",
+      "name": "Kew Gardens",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "redemption": "voucher",
+      "offer": "Member garden admission savings",
+      "osmRegex": "^(Royal Botanic Gardens, )?Kew$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "gravity",
+      "name": "Gravity Active",
+      "category": "leisure",
+      "subcategory": "Days Out & Activities",
+      "redemption": "voucher",
+      "offer": "Member trampoline & activity discount",
+      "osmRegex": "^Gravity( Active| MAX)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "butlins",
+      "name": "Butlin's",
+      "category": "leisure",
+      "subcategory": "Hotels & Stays",
+      "redemption": "voucher",
+      "offer": "Member holiday resort savings",
+      "osmRegex": "^Butlin'?s",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "haven",
+      "name": "Haven Holiday Parks",
+      "category": "leisure",
+      "subcategory": "Hotels & Stays",
+      "redemption": "voucher",
+      "offer": "Member holiday park savings",
+      "osmRegex": "^Haven( Holiday)?",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "parkdean",
+      "name": "Parkdean Resorts",
+      "category": "leisure",
+      "subcategory": "Hotels & Stays",
+      "redemption": "voucher",
+      "offer": "Member holiday park savings",
+      "osmRegex": "^Parkdean",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "best-western",
+      "name": "Best Western",
+      "category": "leisure",
+      "subcategory": "Hotels & Stays",
+      "redemption": "voucher",
+      "offer": "Member hotel stay discount",
+      "osmRegex": "^Best Western",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "f1-arcade",
+      "name": "F1 Arcade",
+      "category": "leisure",
+      "subcategory": "Days Out & Activities",
+      "redemption": "voucher",
+      "offer": "Member racing simulator discount",
+      "osmRegex": "^F1 Arcade$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/leisure-and-entertainment-discounts"
+    },
+    {
+      "id": "lego-store",
+      "name": "LEGO Store",
+      "category": "retail",
+      "subcategory": "Toys & Hobbies",
+      "redemption": "in-store",
+      "offer": "Member LEGO savings (check BLC terms)",
+      "osmRegex": "^(The )?LEGO( Store)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "hamleys",
+      "name": "Hamleys",
+      "category": "retail",
+      "subcategory": "Toys & Hobbies",
+      "redemption": "in-store",
+      "offer": "Member toy shop discount",
+      "osmRegex": "^Hamleys$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "disney-store",
+      "name": "Disney Store",
+      "category": "retail",
+      "subcategory": "Toys & Hobbies",
+      "redemption": "in-store",
+      "offer": "Member Disney savings",
+      "osmRegex": "^(The )?Disney Store$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "ann-summers",
+      "name": "Ann Summers",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion & lingerie discount",
+      "osmRegex": "^Ann Summers$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "boux-avenue",
+      "name": "Boux Avenue",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member lingerie & loungewear discount",
+      "osmRegex": "^Boux Avenue$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "molton-brown",
+      "name": "Molton Brown",
+      "category": "retail",
+      "subcategory": "Health & Beauty",
+      "redemption": "in-store",
+      "offer": "Member fragrance & bath discount",
+      "osmRegex": "^Molton Brown$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "jo-malone",
+      "name": "Jo Malone London",
+      "category": "retail",
+      "subcategory": "Health & Beauty",
+      "redemption": "in-store",
+      "offer": "Member fragrance savings",
+      "osmRegex": "^Jo Malone( London)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "neals-yard",
+      "name": "Neal's Yard Remedies",
+      "category": "retail",
+      "subcategory": "Health & Beauty",
+      "redemption": "in-store",
+      "offer": "Member organic skincare discount",
+      "osmRegex": "^Neal'?s Yard( Remedies)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "nespresso",
+      "name": "Nespresso",
+      "category": "retail",
+      "subcategory": "DIY, Home & Tech",
+      "redemption": "in-store",
+      "offer": "Member coffee machine & pod savings",
+      "osmRegex": "^Nespresso( Boutique)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "thorntons",
+      "name": "Thorntons",
+      "category": "food",
+      "subcategory": "Coffee & Food on the Go",
+      "redemption": "in-store",
+      "offer": "Member chocolate savings",
+      "osmRegex": "^Thorntons$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "charles-clinkard",
+      "name": "Charles Clinkard",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member footwear discount",
+      "osmRegex": "^Charles Clinkard$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "jones-bootmaker",
+      "name": "Jones Bootmaker",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member footwear discount",
+      "osmRegex": "^Jones( Bootmaker)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "size-shoes",
+      "name": "size?",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member footwear & streetwear discount",
+      "osmRegex": "^size[?]$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "offspring",
+      "name": "Offspring",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member trainers discount",
+      "osmRegex": "^Offspring$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "vans",
+      "name": "Vans",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member footwear & apparel discount",
+      "osmRegex": "^Vans$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "timberland",
+      "name": "Timberland",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member boots & apparel discount",
+      "osmRegex": "^Timberland$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "adidas",
+      "name": "adidas",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "shopping-card",
+      "offer": "Shopping Card (from ~9% off) & member offers",
+      "osmRegex": "^adidas$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "nike",
+      "name": "Nike",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "shopping-card",
+      "offer": "Shopping Card (from ~5% off) & member offers",
+      "osmRegex": "^Nike( Town| Store| Factory Store)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "new-balance",
+      "name": "New Balance",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member trainers & sportswear discount",
+      "osmRegex": "^New Balance$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "under-armour",
+      "name": "Under Armour",
+      "category": "retail",
+      "subcategory": "Sportswear & Footwear",
+      "redemption": "in-store",
+      "offer": "Member sportswear discount",
+      "osmRegex": "^Under Armour$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "lululemon",
+      "name": "lululemon",
+      "category": "retail",
+      "subcategory": "Outdoor & Sports",
+      "redemption": "shopping-card",
+      "offer": "Shopping Card (from ~4% off) & member offers",
+      "osmRegex": "^lululemon$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "sweaty-betty",
+      "name": "Sweaty Betty",
+      "category": "retail",
+      "subcategory": "Outdoor & Sports",
+      "redemption": "in-store",
+      "offer": "Member activewear discount",
+      "osmRegex": "^Sweaty Betty$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "american-golf",
+      "name": "American Golf",
+      "category": "retail",
+      "subcategory": "Outdoor & Sports",
+      "redemption": "in-store",
+      "offer": "Member golf equipment discount",
+      "osmRegex": "^American Golf$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "tog24",
+      "name": "TOG24",
+      "category": "retail",
+      "subcategory": "Outdoor & Sports",
+      "redemption": "in-store",
+      "offer": "Member outdoor clothing discount",
+      "osmRegex": "^TOG ?24$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "cotton-traders",
+      "name": "Cotton Traders",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Cotton Traders$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "mint-velvet",
+      "name": "Mint Velvet",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member womenswear discount",
+      "osmRegex": "^Mint Velvet$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "jigsaw",
+      "name": "Jigsaw",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Jigsaw$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "ted-baker",
+      "name": "Ted Baker",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^Ted Baker$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "tommy-hilfiger",
+      "name": "Tommy Hilfiger",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^Tommy Hilfiger$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "ralph-lauren",
+      "name": "Ralph Lauren",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^(Polo )?Ralph Lauren$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "french-connection",
+      "name": "French Connection",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^French Connection$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "jack-wills",
+      "name": "Jack Wills",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Jack Wills$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "hollister",
+      "name": "Hollister",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Hollister( Co[.]?)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "abercrombie",
+      "name": "Abercrombie & Fitch",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member clothing discount",
+      "osmRegex": "^Abercrombie (&|and) Fitch$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "hawes-curtis",
+      "name": "Hawes & Curtis",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member menswear discount",
+      "osmRegex": "^Hawes (&|and) Curtis$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "suit-direct",
+      "name": "Suit Direct",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member menswear & suits discount",
+      "osmRegex": "^Suit Direct$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "paul-smith",
+      "name": "Paul Smith",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "shopping-card",
+      "offer": "Discounted Shopping Card (from ~4.5% off)",
+      "osmRegex": "^Paul Smith$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "anthropologie",
+      "name": "Anthropologie",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion & homeware discount",
+      "osmRegex": "^Anthropologie$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "other-stories",
+      "name": "& Other Stories",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^& Other Stories$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "weekday",
+      "name": "Weekday",
+      "category": "retail",
+      "subcategory": "Fashion & Clothing",
+      "redemption": "in-store",
+      "offer": "Member fashion discount",
+      "osmRegex": "^Weekday$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "sunglass-hut",
+      "name": "Sunglass Hut",
+      "category": "retail",
+      "subcategory": "Jewellery & Accessories",
+      "redemption": "in-store",
+      "offer": "Member sunglasses discount",
+      "osmRegex": "^Sunglass Hut$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/fashion-and-clothing-discounts"
+    },
+    {
+      "id": "chisholm-hunter",
+      "name": "Chisholm Hunter",
+      "category": "retail",
+      "subcategory": "Jewellery & Accessories",
+      "redemption": "in-store",
+      "offer": "Member jewellery & watches discount",
+      "osmRegex": "^Chisholm Hunter$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "liberty",
+      "name": "Liberty London",
+      "category": "retail",
+      "subcategory": "Department Stores",
+      "redemption": "shopping-card",
+      "offer": "Discounted Shopping Card (from ~4% off)",
+      "osmRegex": "^Liberty( London)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/shopping-cards/fashion-accessories-discount"
+    },
+    {
+      "id": "hughes",
+      "name": "Hughes Electrical",
+      "category": "retail",
+      "subcategory": "DIY, Home & Tech",
+      "redemption": "in-store",
+      "offer": "Member electricals savings",
+      "osmRegex": "^Hughes( Electrical)?$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/our-brands"
+    },
+    {
+      "id": "carphone-warehouse",
+      "name": "Carphone Warehouse",
+      "category": "retail",
+      "subcategory": "Mobile & Tech",
+      "redemption": "in-store",
+      "offer": "£20 off SIM-free handsets & member offers",
+      "osmRegex": "^Carphone Warehouse$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/mobile-and-broadband-discounts"
+    },
+    {
+      "id": "furniture-village",
+      "name": "Furniture Village",
+      "category": "retail",
+      "subcategory": "DIY, Home & Tech",
+      "redemption": "in-store",
+      "offer": "Member furniture savings",
+      "osmRegex": "^Furniture Village$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/home-and-garden-discounts"
+    },
+    {
+      "id": "wilko",
+      "name": "wilko",
+      "category": "retail",
+      "subcategory": "DIY, Home & Tech",
+      "redemption": "in-store",
+      "offer": "Member home & garden savings",
+      "osmRegex": "^Wilko$",
+      "blcUrl": "https://www.bluelightcard.co.uk/en/home-and-garden-discounts"
     }
   ]
 }
@@ -3487,6 +4316,9 @@ ${folderBlocks.join("\n")}
   };
 
   const CUSTOM_PINS_KEY = "blc_map_custom_pins_v1";
+  const EXTRA_BRANDS_KEY = "blc_map_extra_brands_v1";
+  const LAST_LOC_KEY = "blc_map_last_location_v1";
+  const MI_TO_KM = 1.609344;
 
   const state = {
     categories: {},
@@ -3495,27 +4327,37 @@ ${folderBlocks.join("\n")}
     activeCategories: new Set(),
     redemptionFilter: "all",
     searchText: "",
-    center: { lat: 51.5014, lon: -0.1419, label: "SW1A 1AA" },
-    radiusKm: 2.5,
+    center: { lat: 52.6369, lon: -1.1398, label: "UK" },
+    userGps: null,
+    radiusMiles: 2.0,
     osmPlaces: [],
     customPins: [],
     pickMode: false,
+    tileStyle: "voyager",
     abortController: null,
   };
 
   let map;
-  let markersLayer;
+  let baseTileLayer;
+  let markersCluster;
   let radiusCircle;
-  let centerMarker;
+  let userGpsMarker;
   let markerById = new Map();
 
-  // DOM refs
   const el = {
     sidebar: document.getElementById("sidebar"),
-    mobileSheetToggle: document.getElementById("mobile-sheet-toggle"),
+    mobilePeekBar: document.getElementById("mobile-peek-bar"),
+    peekSummary: document.getElementById("peek-summary"),
+    peekStatusDot: document.getElementById("peek-status-dot"),
+    peekToggleLabel: document.getElementById("peek-toggle-label"),
+    mobileSearchForm: document.getElementById("mobile-search-form"),
+    mobileLocationInput: document.getElementById("mobile-location-input"),
+    mobileCatStrip: document.getElementById("mobile-cat-strip"),
     locationForm: document.getElementById("location-form"),
     locationInput: document.getElementById("location-input"),
     geolocateBtn: document.getElementById("geolocate-btn"),
+    fabLocate: document.getElementById("fab-locate"),
+    fabLayer: document.getElementById("fab-layer"),
     scanBtn: document.getElementById("scan-btn"),
     radiusSlider: document.getElementById("radius-slider"),
     radiusValue: document.getElementById("radius-value"),
@@ -3552,6 +4394,12 @@ ${folderBlocks.join("\n")}
   function setStatus(kind, message) {
     el.statusBar.className = "status-bar" + (kind ? " " + kind : "");
     el.statusText.textContent = message;
+    if (el.peekStatusDot) {
+      el.peekStatusDot.className = "peek-dot" + (kind ? " " + kind : "");
+    }
+    if (el.peekSummary && kind === "loading") {
+      el.peekSummary.textContent = message;
+    }
   }
 
   function escapeHtml(value) {
@@ -3574,6 +4422,11 @@ ${folderBlocks.join("\n")}
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  function formatMiles(km) {
+    const mi = km / MI_TO_KM;
+    return mi < 0.1 ? `${Math.round(km * 1000)} m` : `${mi.toFixed(1)} mi`;
+  }
+
   function slugify(str) {
     return String(str || "uk")
       .toLowerCase()
@@ -3582,47 +4435,88 @@ ${folderBlocks.join("\n")}
       .slice(0, 32);
   }
 
-  function loadCustomPins() {
+  function isInsideUk(lat, lon) {
+    return lat >= 49.8 && lat <= 60.9 && lon >= -8.6 && lon <= 1.9;
+  }
+
+  function loadJsonStorage(key, fallback) {
     try {
-      const raw = localStorage.getItem(CUSTOM_PINS_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
     } catch {
-      return [];
+      return fallback;
     }
   }
 
-  function saveCustomPins() {
+  function saveJsonStorage(key, val) {
     try {
-      localStorage.setItem(CUSTOM_PINS_KEY, JSON.stringify(state.customPins));
+      localStorage.setItem(key, JSON.stringify(val));
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
+    }
+  }
+
+  function applyBaseTileLayer(style) {
+    if (baseTileLayer) baseTileLayer.remove();
+    state.tileStyle = style;
+    if (style === "voyager") {
+      baseTileLayer = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        {
+          maxZoom: 19,
+          subdomains: "abcd",
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        }
+      ).addTo(map);
+    } else {
+      baseTileLayer = L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+          maxZoom: 19,
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        }
+      ).addTo(map);
     }
   }
 
   function initMap() {
     map = L.map("map", {
-      center: [state.center.lat, state.center.lon],
-      zoom: 13,
+      center: [54.0, -2.5],
+      zoom: 6,
       zoomControl: true,
     });
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    applyBaseTileLayer("voyager");
 
-    markersLayer = L.layerGroup().addTo(map);
+    if (typeof L.markerClusterGroup === "function") {
+      markersCluster = L.markerClusterGroup({
+        maxClusterRadius: 42,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        iconCreateFunction(cluster) {
+          const count = cluster.getChildCount();
+          const size = count >= 50 ? 44 : count >= 15 ? 40 : 36;
+          return L.divIcon({
+            html: `<div class="blc-cluster-inner">${count}</div>`,
+            className: "blc-cluster",
+            iconSize: [size, size],
+          });
+        },
+      }).addTo(map);
+    } else {
+      markersCluster = L.layerGroup().addTo(map);
+    }
 
     map.on("click", (ev) => {
       if (!state.pickMode) return;
       el.pinLat.value = ev.latlng.lat.toFixed(6);
       el.pinLon.value = ev.latlng.lng.toFixed(6);
       setPickMode(false);
+      el.sidebar.classList.remove("collapsed");
       el.pinName.focus();
-      setStatus("ok", "Coordinates captured from map — enter business details and save.");
+      setStatus("ok", "Location captured — enter business name & offer, then save.");
     });
   }
 
@@ -3630,6 +4524,9 @@ ${folderBlocks.join("\n")}
     state.pickMode = enabled;
     el.mapBanner.classList.toggle("hidden", !enabled);
     el.pickOnMapBtn.classList.toggle("active", enabled);
+    if (enabled && window.innerWidth <= 860) {
+      el.sidebar.classList.add("collapsed");
+    }
     if (map) {
       map.getContainer().style.cursor = enabled ? "crosshair" : "";
     }
@@ -3647,19 +4544,21 @@ ${folderBlocks.join("\n")}
             break;
           }
         } catch {
-          // Try next path
+          // Try next
         }
       }
     }
-    if (!data) {
-      throw new Error("Could not load brands.json dataset.");
-    }
+    if (!data) throw new Error("Could not load brands.json dataset.");
 
     state.categories = data.metadata.categories;
     state.brands = [...data.brands];
-    const savedExtra = loadExtraBrands();
-    for (const b of savedExtra) {
-      if (!state.brands.some((x) => x.id === b.id)) state.brands.push(b);
+    const savedExtra = loadJsonStorage(EXTRA_BRANDS_KEY, []);
+    if (Array.isArray(savedExtra)) {
+      for (const b of savedExtra) {
+        if (b && b.id && !state.brands.some((x) => x.id === b.id)) {
+          state.brands.push(b);
+        }
+      }
     }
     state.compiledBrands = state.brands.map((b) => ({
       ...b,
@@ -3668,32 +4567,70 @@ ${folderBlocks.join("\n")}
     state.activeCategories = new Set(Object.keys(state.categories));
   }
 
-  function loadExtraBrands() {
+  async function reverseGeocodeUkPostcode(lat, lon) {
     try {
-      const raw = localStorage.getItem("blc_map_extra_brands_v1");
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      const res = await fetch(
+        `https://api.postcodes.io/postcodes?lon=${lon.toFixed(5)}&lat=${lat.toFixed(5)}&limit=1`
+      );
+      if (res.ok) {
+        const json = await res.json();
+        if (json.result && json.result.length) {
+          const r = json.result[0];
+          return r.admin_district
+            ? `${r.postcode} (${r.admin_district})`
+            : r.postcode;
+        }
+      }
     } catch {
-      return [];
+      // Fall back to generic label
     }
+    return "My Location";
   }
 
-  function saveExtraBrands(list) {
+  async function detectIpLocationUk() {
     try {
-      localStorage.setItem("blc_map_extra_brands_v1", JSON.stringify(list));
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3500);
+      const res = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) return null;
+      const g = await res.json();
+      const lat = Number(g.latitude);
+      const lon = Number(g.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lon) && isInsideUk(lat, lon)) {
+        return { lat, lon, label: g.city || g.region || "Near You" };
+      }
     } catch {
-      // Ignore storage errors
+      // Ignore IP lookup failure
     }
+    return null;
+  }
+
+  function requestBrowserGps(timeoutMs = 7000) {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error("Geolocation unavailable"));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) =>
+          resolve({
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+          }),
+        (err) => reject(err),
+        { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 }
+      );
+    });
   }
 
   async function resolveUkLocation(rawQuery) {
     const query = rawQuery.trim();
-    if (!query) throw new Error("Enter a UK postcode or city.");
+    if (!query) throw new Error("Enter a UK postcode or town.");
 
     const preset = UK_CITY_PRESETS[query.toLowerCase()];
     if (preset) return preset;
 
-    // Try full UK postcode via postcodes.io
     const cleaned = query.replace(/\s+/g, "");
     if (/^[a-z]{1,2}\d[a-z\d]?\d[a-z]{2}$/i.test(cleaned)) {
       const res = await fetch(
@@ -3711,7 +4648,6 @@ ${folderBlocks.join("\n")}
       }
     }
 
-    // Try UK outcode (e.g. M1, SW1A, EH1)
     if (/^[a-z]{1,2}\d[a-z\d]?$/i.test(cleaned)) {
       const res = await fetch(
         `https://api.postcodes.io/outcodes/${encodeURIComponent(cleaned)}`
@@ -3728,13 +4664,10 @@ ${folderBlocks.join("\n")}
       }
     }
 
-    // Fallback to OpenStreetMap Nominatim restricted to UK
     const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=gb&limit=1&q=${encodeURIComponent(
       query
     )}`;
-    const nomRes = await fetch(nomUrl, {
-      headers: { Accept: "application/json" },
-    });
+    const nomRes = await fetch(nomUrl, { headers: { Accept: "application/json" } });
     if (nomRes.ok) {
       const hits = await nomRes.json();
       if (hits && hits.length > 0) {
@@ -3751,7 +4684,6 @@ ${folderBlocks.join("\n")}
 
   function buildOverpassQuery(lat, lon, radiusMeters) {
     const combinedPattern = state.brands.map((b) => `(${b.osmRegex})`).join("|");
-    // Filter for real physical venues/shops/amenities and match either name or brand
     return `[out:json][timeout:25];
 (
   node(around:${Math.round(radiusMeters)},${lat.toFixed(5)},${lon.toFixed(5)})["name"~"${combinedPattern}",i];
@@ -3764,7 +4696,6 @@ out center tags;`;
 
   function isLikelyBusinessPoi(tags) {
     if (!tags) return false;
-    // Exclude transport stops, streets, and non-venue features that happen to share a brand name
     if (tags.highway || tags.public_transport || tags.railway || tags.route || tags.waterway) {
       return false;
     }
@@ -3845,7 +4776,6 @@ out center tags;`;
       });
     }
 
-    // Deduplicate same-brand node+way overlaps within 65 m
     matched.sort((a, b) => b.richness - a.richness || a.distanceKm - b.distanceKm);
     const deduped = [];
     for (const place of matched) {
@@ -3854,9 +4784,7 @@ out center tags;`;
           existing.brandId === place.brandId &&
           haversineKm(existing.lat, existing.lon, place.lat, place.lon) < 0.065
       );
-      if (!duplicate) {
-        deduped.push(place);
-      }
+      if (!duplicate) deduped.push(place);
     }
 
     deduped.sort((a, b) => a.distanceKm - b.distanceKm);
@@ -3867,10 +4795,7 @@ out center tags;`;
     let lastError = null;
     for (let i = 0; i < OVERPASS_MIRRORS.length; i++) {
       const endpoint = OVERPASS_MIRRORS[i];
-      setStatus(
-        "loading",
-        `Scanning OpenStreetMap for BLC stores (mirror ${i + 1}/${OVERPASS_MIRRORS.length})...`
-      );
+      setStatus("loading", `Scanning UK BLC stores nearby...`);
       try {
         const body = new URLSearchParams({ data: query });
         const res = await fetch(endpoint, {
@@ -3879,20 +4804,16 @@ out center tags;`;
           body,
           signal,
         });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        if (!text.trim().startsWith("{")) {
-          throw new Error("Non-JSON Overpass response (server busy)");
-        }
+        if (!text.trim().startsWith("{")) throw new Error("Overpass server busy");
         return JSON.parse(text);
       } catch (err) {
         if (err.name === "AbortError") throw err;
         lastError = err;
       }
     }
-    throw lastError || new Error("All OpenStreetMap Overpass mirrors failed.");
+    throw lastError || new Error("All OpenStreetMap mirrors failed.");
   }
 
   function getAllPlaces() {
@@ -3925,15 +4846,9 @@ out center tags;`;
     });
   }
 
-  function renderCategoryPills() {
-    const all = getAllPlaces();
-    const counts = {};
-    for (const key of Object.keys(state.categories)) counts[key] = 0;
-    for (const p of all) {
-      counts[p.category] = (counts[p.category] || 0) + 1;
-    }
-
-    el.categoryFilters.innerHTML = Object.entries(state.categories)
+  function renderCategoryPillsInto(container, counts) {
+    if (!container) return;
+    container.innerHTML = Object.entries(state.categories)
       .map(([key, meta]) => {
         const active = state.activeCategories.has(key);
         return `<button type="button" class="cat-pill ${active ? "" : "off"}" data-cat="${escapeHtml(
@@ -3946,26 +4861,32 @@ out center tags;`;
       })
       .join("");
 
-    el.categoryFilters.querySelectorAll(".cat-pill").forEach((btn) => {
+    container.querySelectorAll(".cat-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.dataset.cat;
-        if (state.activeCategories.has(key)) {
-          state.activeCategories.delete(key);
-        } else {
-          state.activeCategories.add(key);
-        }
+        if (state.activeCategories.has(key)) state.activeCategories.delete(key);
+        else state.activeCategories.add(key);
         renderAll();
       });
     });
+  }
+
+  function renderCategoryPills() {
+    const all = getAllPlaces();
+    const counts = {};
+    for (const key of Object.keys(state.categories)) counts[key] = 0;
+    for (const p of all) counts[p.category] = (counts[p.category] || 0) + 1;
+    renderCategoryPillsInto(el.categoryFilters, counts);
+    renderCategoryPillsInto(el.mobileCatStrip, counts);
   }
 
   function buildPopupHtml(p) {
     const cat = state.categories[p.category] || { label: p.category, color: "#1D4ED8" };
     const redLabel =
       window.BlcExporter.REDEMPTION_LABELS[p.redemption] || p.redemption || "";
-    const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      `${p.displayName} ${p.lat},${p.lon}`
-    )}`;
+    const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(
+      6
+    )},${p.lon.toFixed(6)}`;
     return `<div class="popup-body">
       <span class="popup-cat" style="background:${escapeHtml(cat.color)}">${escapeHtml(
       cat.shortLabel || cat.label
@@ -3973,17 +4894,17 @@ out center tags;`;
       <h3 class="popup-title">${escapeHtml(p.displayName)}</h3>
       <p class="popup-offer">${escapeHtml(p.offer)}</p>
       <p class="popup-addr">
-        <strong>How to use:</strong> ${escapeHtml(redLabel)}
+        <strong>How to use:</strong> ${escapeHtml(redLabel)} · ${formatMiles(p.distanceKm)}
         ${p.address ? `<br />${escapeHtml(p.address)}` : ""}
         ${p.openingHours ? `<br />Hours: ${escapeHtml(p.openingHours)}` : ""}
       </p>
       <div class="popup-links">
-        <a href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps</a>
+        <a class="popup-btn secondary" href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer">Directions</a>
         ${
           p.blcUrl
-            ? `<a href="${escapeHtml(
+            ? `<a class="popup-btn primary" href="${escapeHtml(
                 p.blcUrl
-              )}" target="_blank" rel="noopener noreferrer">Open in Blue Light Card &rarr;</a>`
+              )}" target="_blank" rel="noopener noreferrer">Open in BLC &rarr;</a>`
             : ""
         }
       </div>
@@ -3991,14 +4912,14 @@ out center tags;`;
   }
 
   function renderMapMarkers(visible) {
-    markersLayer.clearLayers();
+    markersCluster.clearLayers();
     markerById.clear();
 
     if (radiusCircle) radiusCircle.remove();
-    if (centerMarker) centerMarker.remove();
+    if (userGpsMarker) userGpsMarker.remove();
 
     radiusCircle = L.circle([state.center.lat, state.center.lon], {
-      radius: state.radiusKm * 1000,
+      radius: state.radiusMiles * MI_TO_KM * 1000,
       color: "#134074",
       weight: 1.5,
       dashArray: "6 5",
@@ -4006,16 +4927,21 @@ out center tags;`;
       fillOpacity: 0.05,
     }).addTo(map);
 
-    centerMarker = L.circleMarker([state.center.lat, state.center.lon], {
-      radius: 6,
-      color: "#ffffff",
-      weight: 2,
-      fillColor: "#0b2545",
-      fillOpacity: 1,
-    })
-      .bindTooltip(`Search centre: ${state.center.label}`, { direction: "top" })
-      .addTo(map);
+    if (state.userGps) {
+      userGpsMarker = L.marker([state.userGps.lat, state.userGps.lon], {
+        icon: L.divIcon({
+          className: "",
+          html: '<div class="user-gps-dot"></div>',
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
+        }),
+        zIndexOffset: 1000,
+      })
+        .bindTooltip("You are here", { direction: "top" })
+        .addTo(map);
+    }
 
+    const markers = [];
     for (const p of visible) {
       const cat = state.categories[p.category] || { color: "#1D4ED8" };
       const initial = (p.brandName || p.name || "?").charAt(0).toUpperCase();
@@ -4024,26 +4950,37 @@ out center tags;`;
         html: `<div class="blc-marker-pin" style="background:${escapeHtml(
           cat.color
         )}">${escapeHtml(initial)}</div>`,
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
-        popupAnchor: [0, -12],
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+        popupAnchor: [0, -13],
       });
 
-      const marker = L.marker([p.lat, p.lon], { icon })
-        .bindPopup(buildPopupHtml(p), { maxWidth: 280 })
-        .addTo(markersLayer);
+      const marker = L.marker([p.lat, p.lon], { icon }).bindPopup(
+        buildPopupHtml(p),
+        { maxWidth: 280 }
+      );
       markerById.set(p.id, marker);
+      markers.push(marker);
+    }
+
+    if (typeof markersCluster.addLayers === "function") {
+      markersCluster.addLayers(markers);
+    } else {
+      markers.forEach((m) => m.addTo(markersCluster));
     }
   }
 
   function renderPlacesList(visible) {
     el.badgePlaces.textContent = String(visible.length);
     el.badgeCustom.textContent = String(state.customPins.length);
+    if (el.peekSummary) {
+      el.peekSummary.textContent = `${visible.length} BLC deals near ${state.center.label}`;
+    }
 
     if (!visible.length) {
       el.placesList.innerHTML = `<div class="empty-state">
         <p class="empty-title">No matching BLC branches</p>
-        <p class="empty-copy">Try widening the search radius, clearing filters, or scanning a nearby town centre.</p>
+        <p class="empty-copy">Try increasing the radius slider, enabling more categories, or panning to a town centre and tapping "Search this area".</p>
       </div>`;
       return;
     }
@@ -4061,7 +4998,7 @@ out center tags;`;
             <span class="place-dot" style="background:${escapeHtml(cat.color)}"></span>
             <h3 class="place-name">${escapeHtml(p.displayName)}</h3>
           </div>
-          <span class="place-dist">${p.distanceKm.toFixed(2)} km</span>
+          <span class="place-dist">${formatMiles(p.distanceKm)}</span>
         </div>
         <p class="place-offer">${escapeHtml(p.offer)}</p>
         <div class="place-meta">
@@ -4070,9 +5007,20 @@ out center tags;`;
         </div>
       `;
       card.addEventListener("click", () => {
-        map.flyTo([p.lat, p.lon], Math.max(map.getZoom(), 16), { duration: 0.5 });
+        if (window.innerWidth <= 860) {
+          el.sidebar.classList.add("collapsed");
+          updatePeekToggleText();
+        }
         const marker = markerById.get(p.id);
-        if (marker) marker.openPopup();
+        if (marker && typeof markersCluster.zoomToShowLayer === "function") {
+          markersCluster.zoomToShowLayer(marker, () => {
+            map.setView([p.lat, p.lon], Math.max(map.getZoom(), 16));
+            marker.openPopup();
+          });
+        } else {
+          map.flyTo([p.lat, p.lon], Math.max(map.getZoom(), 16), { duration: 0.45 });
+          if (marker) marker.openPopup();
+        }
       });
       fragment.appendChild(card);
     });
@@ -4083,7 +5031,7 @@ out center tags;`;
 
   function renderCustomPinsList() {
     if (!state.customPins.length) {
-      el.customPinsList.innerHTML = `<p class="empty-copy" style="padding:8px 0;">No local pins saved yet.</p>`;
+      el.customPinsList.innerHTML = `<p class="empty-copy" style="padding:6px 0;">No local pins saved yet.</p>`;
       return;
     }
 
@@ -4110,9 +5058,8 @@ out center tags;`;
     el.customPinsList.querySelectorAll(".delete-pin-btn").forEach((btn) => {
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        const id = btn.dataset.deleteId;
-        state.customPins = state.customPins.filter((p) => p.id !== id);
-        saveCustomPins();
+        state.customPins = state.customPins.filter((p) => p.id !== btn.dataset.deleteId);
+        saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
         renderAll();
       });
     });
@@ -4121,7 +5068,11 @@ out center tags;`;
       card.addEventListener("click", () => {
         const pin = state.customPins.find((p) => p.id === card.dataset.pinId);
         if (!pin) return;
-        map.flyTo([pin.lat, pin.lon], 16, { duration: 0.5 });
+        if (window.innerWidth <= 860) {
+          el.sidebar.classList.add("collapsed");
+          updatePeekToggleText();
+        }
+        map.flyTo([pin.lat, pin.lon], 16, { duration: 0.45 });
         const marker = markerById.get(pin.id);
         if (marker) marker.openPopup();
       });
@@ -4130,13 +5081,12 @@ out center tags;`;
 
   function renderExportSummary(visible) {
     el.exportCount.textContent = String(visible.length);
-    const activeLayers = new Set(visible.map((p) => p.category)).size;
-    el.exportLayers.textContent = String(activeLayers);
+    el.exportLayers.textContent = String(new Set(visible.map((p) => p.category)).size);
     const disabled = visible.length === 0;
     el.exportKmlBtn.disabled = disabled;
     el.exportGeojsonBtn.disabled = disabled;
     el.exportCsvBtn.disabled = disabled;
-    el.quickExportKml.disabled = disabled;
+    if (el.quickExportKml) el.quickExportKml.disabled = disabled;
   }
 
   function renderAll() {
@@ -4148,25 +5098,43 @@ out center tags;`;
     renderExportSummary(visible);
   }
 
+  function updatePeekToggleText() {
+    if (!el.peekToggleLabel) return;
+    const collapsed = el.sidebar.classList.contains("collapsed");
+    el.peekToggleLabel.textContent = collapsed ? "Show list & export" : "Back to map";
+  }
+
   async function scanCoordinates(lat, lon, label) {
-    if (state.abortController) {
-      state.abortController.abort();
-    }
+    if (state.abortController) state.abortController.abort();
     state.abortController = new AbortController();
     state.center = { lat, lon, label };
+    saveJsonStorage(LAST_LOC_KEY, state.center);
+
+    el.locationInput.value = label;
+    if (el.mobileLocationInput) el.mobileLocationInput.value = label;
     el.scanBtn.disabled = true;
 
-    const zoom = state.radiusKm <= 2 ? 14 : state.radiusKm <= 5 ? 13 : state.radiusKm <= 10 ? 12 : 11;
+    const zoom =
+      state.radiusMiles <= 1.5
+        ? 14
+        : state.radiusMiles <= 3.5
+        ? 13
+        : state.radiusMiles <= 6
+        ? 12
+        : 11;
     map.setView([lat, lon], zoom);
 
     try {
-      const query = buildOverpassQuery(lat, lon, state.radiusKm * 1000);
+      const radiusMeters = state.radiusMiles * MI_TO_KM * 1000;
+      const query = buildOverpassQuery(lat, lon, radiusMeters);
       const data = await fetchOverpassWithFailover(query, state.abortController.signal);
       state.osmPlaces = processOverpassElements(data.elements, lat, lon);
       renderAll();
       setStatus(
         "ok",
-        `Found ${state.osmPlaces.length} BLC branches within ${state.radiusKm} km of ${label}.`
+        `Found ${state.osmPlaces.length} BLC branches within ${state.radiusMiles.toFixed(
+          1
+        )} mi of ${label}.`
       );
     } catch (err) {
       if (err.name === "AbortError") return;
@@ -4177,7 +5145,7 @@ out center tags;`;
   }
 
   async function handleLocationSearch(queryText) {
-    setStatus("loading", `Looking up "${queryText}"...`);
+    setStatus("loading", `Finding "${queryText}"...`);
     el.scanBtn.disabled = true;
     try {
       const loc = await resolveUkLocation(queryText);
@@ -4188,11 +5156,27 @@ out center tags;`;
     }
   }
 
+  async function locateAndScanUser(isStartup = false) {
+    setStatus("loading", "Getting your live GPS location...");
+    try {
+      const gps = await requestBrowserGps(isStartup ? 5500 : 10000);
+      state.userGps = gps;
+      const label = await reverseGeocodeUkPostcode(gps.lat, gps.lon);
+      await scanCoordinates(gps.lat, gps.lon, label);
+      return true;
+    } catch {
+      if (!isStartup) {
+        setStatus("error", "GPS permission blocked — type your UK postcode above instead.");
+      }
+      return false;
+    }
+  }
+
   function handleExport(format) {
     const visible = getVisiblePlaces();
     if (!visible.length) return;
     const areaSlug = slugify(state.center.label);
-    const title = `Blue Light Card — ${state.center.label} (${state.radiusKm}km)`;
+    const title = `Blue Light Card — ${state.center.label} (${state.radiusMiles}mi)`;
 
     if (format === "kml") {
       const kml = window.BlcExporter.buildKml(visible, state.categories, { title });
@@ -4230,40 +5214,43 @@ out center tags;`;
       handleLocationSearch(el.locationInput.value);
     });
 
-    el.radiusSlider.addEventListener("input", () => {
-      state.radiusKm = Number(el.radiusSlider.value);
-      el.radiusValue.textContent = `${state.radiusKm} km`;
-    });
-
-    document.querySelectorAll(".city-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        const q = chip.dataset.query;
-        el.locationInput.value = q;
-        handleLocationSearch(q);
+    if (el.mobileSearchForm) {
+      el.mobileSearchForm.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        el.mobileLocationInput.blur();
+        handleLocationSearch(el.mobileLocationInput.value);
       });
+    }
+
+    el.radiusSlider.addEventListener("input", () => {
+      state.radiusMiles = Number(el.radiusSlider.value);
+      el.radiusValue.textContent = `${state.radiusMiles.toFixed(1)} mi`;
     });
 
-    el.geolocateBtn.addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        setStatus("error", "Geolocation is not available in this browser.");
-        return;
-      }
-      setStatus("loading", "Getting your GPS location...");
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          scanCoordinates(pos.coords.latitude, pos.coords.longitude, "My Location");
-        },
-        () => {
-          setStatus("error", "Location access denied — enter a UK postcode instead.");
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
+    el.radiusSlider.addEventListener("change", () => {
+      scanCoordinates(state.center.lat, state.center.lon, state.center.label);
+    });
+
+    el.geolocateBtn.addEventListener("click", () => locateAndScanUser(false));
+    el.fabLocate.addEventListener("click", () => locateAndScanUser(false));
+
+    el.fabLayer.addEventListener("click", () => {
+      applyBaseTileLayer(state.tileStyle === "voyager" ? "osm" : "voyager");
     });
 
     el.scanViewportBtn.addEventListener("click", () => {
       const c = map.getCenter();
-      scanCoordinates(c.lat, c.lng, `Map view (${c.lat.toFixed(3)}, ${c.lng.toFixed(3)})`);
+      reverseGeocodeUkPostcode(c.lat, c.lng).then((label) =>
+        scanCoordinates(c.lat, c.lng, label)
+      );
     });
+
+    if (el.mobilePeekBar) {
+      el.mobilePeekBar.addEventListener("click", () => {
+        el.sidebar.classList.toggle("collapsed");
+        updatePeekToggleText();
+      });
+    }
 
     el.tabBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -4315,7 +5302,7 @@ out center tags;`;
             failed++;
             continue;
           }
-          setStatus("loading", `Geocoding ${i + 1}/${lines.length}: ${name} (${locQuery})...`);
+          setStatus("loading", `Geocoding ${i + 1}/${lines.length}: ${name}...`);
           try {
             const loc = await resolveUkLocation(locQuery);
             state.customPins.unshift({
@@ -4331,14 +5318,14 @@ out center tags;`;
             failed++;
           }
         }
-        saveCustomPins();
+        saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
         state.activeCategories.add("custom");
         bulkInput.value = "";
         if (bulkBtn) bulkBtn.disabled = false;
         renderAll();
         setStatus(
           added > 0 ? "ok" : "error",
-          `Imported ${added} local BLC pin${added === 1 ? "" : "s"}${failed ? ` (${failed} failed — check postcode format)` : ""}.`
+          `Imported ${added} local pin${added === 1 ? "" : "s"}${failed ? ` (${failed} failed)` : ""}.`
         );
       });
     }
@@ -4363,16 +5350,16 @@ out center tags;`;
           osmRegex: `^${escaped}`,
           blcUrl: "https://www.bluelightcard.co.uk/en/our-brands",
         };
-        const saved = loadExtraBrands().filter((x) => x.id !== newBrand.id);
+        const saved = loadJsonStorage(EXTRA_BRANDS_KEY, []).filter((x) => x.id !== newBrand.id);
         saved.push(newBrand);
-        saveExtraBrands(saved);
+        saveJsonStorage(EXTRA_BRANDS_KEY, saved);
         if (!state.brands.some((x) => x.id === newBrand.id)) {
           state.brands.push(newBrand);
           state.compiledBrands.push({ ...newBrand, regex: new RegExp(newBrand.osmRegex, "i") });
         }
         nameEl.value = "";
         offerEl.value = "";
-        setStatus("ok", `Added "${brandName}" to scanner — re-scanning ${state.center.label}...`);
+        setStatus("ok", `Added "${brandName}" — re-scanning ${state.center.label}...`);
         await scanCoordinates(state.center.lat, state.center.lon, state.center.label);
       });
     }
@@ -4394,20 +5381,19 @@ out center tags;`;
         address: el.pinAddress.value.trim(),
       };
       state.customPins.unshift(pin);
-      saveCustomPins();
+      saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
       el.customPinForm.reset();
       state.activeCategories.add("custom");
       renderAll();
-      map.flyTo([pin.lat, pin.lon], 16, { duration: 0.5 });
-      setStatus("ok", `Saved local BLC pin "${pin.name}".`);
+      map.flyTo([pin.lat, pin.lon], 16, { duration: 0.45 });
+      setStatus("ok", `Saved local pin "${pin.name}".`);
     });
 
     el.importJsonInput.addEventListener("change", async (ev) => {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
       try {
-        const text = await file.text();
-        const items = JSON.parse(text);
+        const items = JSON.parse(await file.text());
         if (!Array.isArray(items)) throw new Error("JSON must be an array of pins.");
         let added = 0;
         for (const item of items) {
@@ -4423,7 +5409,7 @@ out center tags;`;
             added++;
           }
         }
-        saveCustomPins();
+        saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
         renderAll();
         setStatus("ok", `Imported ${added} local BLC pins.`);
       } catch (err) {
@@ -4434,24 +5420,42 @@ out center tags;`;
     });
 
     el.exportKmlBtn.addEventListener("click", () => handleExport("kml"));
-    el.quickExportKml.addEventListener("click", () => handleExport("kml"));
+    if (el.quickExportKml) el.quickExportKml.addEventListener("click", () => handleExport("kml"));
     el.exportGeojsonBtn.addEventListener("click", () => handleExport("geojson"));
     el.exportCsvBtn.addEventListener("click", () => handleExport("csv"));
-
-    el.mobileSheetToggle.addEventListener("click", () => {
-      el.sidebar.classList.toggle("collapsed");
-    });
   }
 
   async function boot() {
     initMap();
-    state.customPins = loadCustomPins();
+    state.customPins = loadJsonStorage(CUSTOM_PINS_KEY, []);
     bindEvents();
+    updatePeekToggleText();
     try {
       await loadBrandCatalog();
       renderAll();
-      // Auto-scan Central London on first open so map is immediately rich
-      await handleLocationSearch(el.locationInput.value);
+
+      // 1. Try live browser GPS first (defaults to the user's real location!)
+      const gotGps = await locateAndScanUser(true);
+      if (gotGps) return;
+
+      // 2. Fall back to last saved location on this device
+      const lastLoc = loadJsonStorage(LAST_LOC_KEY, null);
+      if (lastLoc && Number.isFinite(lastLoc.lat) && Number.isFinite(lastLoc.lon)) {
+        await scanCoordinates(lastLoc.lat, lastLoc.lon, lastLoc.label || "Saved Area");
+        return;
+      }
+
+      // 3. Fall back to approximate UK IP location (no hardcoded London!)
+      setStatus("loading", "Detecting your UK area...");
+      const ipLoc = await detectIpLocationUk();
+      if (ipLoc) {
+        await scanCoordinates(ipLoc.lat, ipLoc.lon, ipLoc.label);
+        return;
+      }
+
+      // 4. Final neutral UK view inviting postcode or GPS tap
+      setStatus("ok", "Tap the GPS target button or enter your UK postcode to scan deals near you.");
+      if (el.peekSummary) el.peekSummary.textContent = "Enter UK postcode or tap GPS";
     } catch (err) {
       setStatus("error", err.message);
     }

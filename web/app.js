@@ -32,6 +32,9 @@
   };
 
   const CUSTOM_PINS_KEY = "blc_map_custom_pins_v1";
+  const EXTRA_BRANDS_KEY = "blc_map_extra_brands_v1";
+  const LAST_LOC_KEY = "blc_map_last_location_v1";
+  const MI_TO_KM = 1.609344;
 
   const state = {
     categories: {},
@@ -40,27 +43,37 @@
     activeCategories: new Set(),
     redemptionFilter: "all",
     searchText: "",
-    center: { lat: 51.5014, lon: -0.1419, label: "SW1A 1AA" },
-    radiusKm: 2.5,
+    center: { lat: 52.6369, lon: -1.1398, label: "UK" },
+    userGps: null,
+    radiusMiles: 2.0,
     osmPlaces: [],
     customPins: [],
     pickMode: false,
+    tileStyle: "voyager",
     abortController: null,
   };
 
   let map;
-  let markersLayer;
+  let baseTileLayer;
+  let markersCluster;
   let radiusCircle;
-  let centerMarker;
+  let userGpsMarker;
   let markerById = new Map();
 
-  // DOM refs
   const el = {
     sidebar: document.getElementById("sidebar"),
-    mobileSheetToggle: document.getElementById("mobile-sheet-toggle"),
+    mobilePeekBar: document.getElementById("mobile-peek-bar"),
+    peekSummary: document.getElementById("peek-summary"),
+    peekStatusDot: document.getElementById("peek-status-dot"),
+    peekToggleLabel: document.getElementById("peek-toggle-label"),
+    mobileSearchForm: document.getElementById("mobile-search-form"),
+    mobileLocationInput: document.getElementById("mobile-location-input"),
+    mobileCatStrip: document.getElementById("mobile-cat-strip"),
     locationForm: document.getElementById("location-form"),
     locationInput: document.getElementById("location-input"),
     geolocateBtn: document.getElementById("geolocate-btn"),
+    fabLocate: document.getElementById("fab-locate"),
+    fabLayer: document.getElementById("fab-layer"),
     scanBtn: document.getElementById("scan-btn"),
     radiusSlider: document.getElementById("radius-slider"),
     radiusValue: document.getElementById("radius-value"),
@@ -97,6 +110,12 @@
   function setStatus(kind, message) {
     el.statusBar.className = "status-bar" + (kind ? " " + kind : "");
     el.statusText.textContent = message;
+    if (el.peekStatusDot) {
+      el.peekStatusDot.className = "peek-dot" + (kind ? " " + kind : "");
+    }
+    if (el.peekSummary && kind === "loading") {
+      el.peekSummary.textContent = message;
+    }
   }
 
   function escapeHtml(value) {
@@ -119,6 +138,11 @@
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  function formatMiles(km) {
+    const mi = km / MI_TO_KM;
+    return mi < 0.1 ? `${Math.round(km * 1000)} m` : `${mi.toFixed(1)} mi`;
+  }
+
   function slugify(str) {
     return String(str || "uk")
       .toLowerCase()
@@ -127,47 +151,88 @@
       .slice(0, 32);
   }
 
-  function loadCustomPins() {
+  function isInsideUk(lat, lon) {
+    return lat >= 49.8 && lat <= 60.9 && lon >= -8.6 && lon <= 1.9;
+  }
+
+  function loadJsonStorage(key, fallback) {
     try {
-      const raw = localStorage.getItem(CUSTOM_PINS_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
     } catch {
-      return [];
+      return fallback;
     }
   }
 
-  function saveCustomPins() {
+  function saveJsonStorage(key, val) {
     try {
-      localStorage.setItem(CUSTOM_PINS_KEY, JSON.stringify(state.customPins));
+      localStorage.setItem(key, JSON.stringify(val));
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
+    }
+  }
+
+  function applyBaseTileLayer(style) {
+    if (baseTileLayer) baseTileLayer.remove();
+    state.tileStyle = style;
+    if (style === "voyager") {
+      baseTileLayer = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        {
+          maxZoom: 19,
+          subdomains: "abcd",
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        }
+      ).addTo(map);
+    } else {
+      baseTileLayer = L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+          maxZoom: 19,
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        }
+      ).addTo(map);
     }
   }
 
   function initMap() {
     map = L.map("map", {
-      center: [state.center.lat, state.center.lon],
-      zoom: 13,
+      center: [54.0, -2.5],
+      zoom: 6,
       zoomControl: true,
     });
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    applyBaseTileLayer("voyager");
 
-    markersLayer = L.layerGroup().addTo(map);
+    if (typeof L.markerClusterGroup === "function") {
+      markersCluster = L.markerClusterGroup({
+        maxClusterRadius: 42,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        iconCreateFunction(cluster) {
+          const count = cluster.getChildCount();
+          const size = count >= 50 ? 44 : count >= 15 ? 40 : 36;
+          return L.divIcon({
+            html: `<div class="blc-cluster-inner">${count}</div>`,
+            className: "blc-cluster",
+            iconSize: [size, size],
+          });
+        },
+      }).addTo(map);
+    } else {
+      markersCluster = L.layerGroup().addTo(map);
+    }
 
     map.on("click", (ev) => {
       if (!state.pickMode) return;
       el.pinLat.value = ev.latlng.lat.toFixed(6);
       el.pinLon.value = ev.latlng.lng.toFixed(6);
       setPickMode(false);
+      el.sidebar.classList.remove("collapsed");
       el.pinName.focus();
-      setStatus("ok", "Coordinates captured from map — enter business details and save.");
+      setStatus("ok", "Location captured — enter business name & offer, then save.");
     });
   }
 
@@ -175,6 +240,9 @@
     state.pickMode = enabled;
     el.mapBanner.classList.toggle("hidden", !enabled);
     el.pickOnMapBtn.classList.toggle("active", enabled);
+    if (enabled && window.innerWidth <= 860) {
+      el.sidebar.classList.add("collapsed");
+    }
     if (map) {
       map.getContainer().style.cursor = enabled ? "crosshair" : "";
     }
@@ -192,19 +260,21 @@
             break;
           }
         } catch {
-          // Try next path
+          // Try next
         }
       }
     }
-    if (!data) {
-      throw new Error("Could not load brands.json dataset.");
-    }
+    if (!data) throw new Error("Could not load brands.json dataset.");
 
     state.categories = data.metadata.categories;
     state.brands = [...data.brands];
-    const savedExtra = loadExtraBrands();
-    for (const b of savedExtra) {
-      if (!state.brands.some((x) => x.id === b.id)) state.brands.push(b);
+    const savedExtra = loadJsonStorage(EXTRA_BRANDS_KEY, []);
+    if (Array.isArray(savedExtra)) {
+      for (const b of savedExtra) {
+        if (b && b.id && !state.brands.some((x) => x.id === b.id)) {
+          state.brands.push(b);
+        }
+      }
     }
     state.compiledBrands = state.brands.map((b) => ({
       ...b,
@@ -213,32 +283,70 @@
     state.activeCategories = new Set(Object.keys(state.categories));
   }
 
-  function loadExtraBrands() {
+  async function reverseGeocodeUkPostcode(lat, lon) {
     try {
-      const raw = localStorage.getItem("blc_map_extra_brands_v1");
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      const res = await fetch(
+        `https://api.postcodes.io/postcodes?lon=${lon.toFixed(5)}&lat=${lat.toFixed(5)}&limit=1`
+      );
+      if (res.ok) {
+        const json = await res.json();
+        if (json.result && json.result.length) {
+          const r = json.result[0];
+          return r.admin_district
+            ? `${r.postcode} (${r.admin_district})`
+            : r.postcode;
+        }
+      }
     } catch {
-      return [];
+      // Fall back to generic label
     }
+    return "My Location";
   }
 
-  function saveExtraBrands(list) {
+  async function detectIpLocationUk() {
     try {
-      localStorage.setItem("blc_map_extra_brands_v1", JSON.stringify(list));
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3500);
+      const res = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) return null;
+      const g = await res.json();
+      const lat = Number(g.latitude);
+      const lon = Number(g.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lon) && isInsideUk(lat, lon)) {
+        return { lat, lon, label: g.city || g.region || "Near You" };
+      }
     } catch {
-      // Ignore storage errors
+      // Ignore IP lookup failure
     }
+    return null;
+  }
+
+  function requestBrowserGps(timeoutMs = 7000) {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error("Geolocation unavailable"));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) =>
+          resolve({
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+          }),
+        (err) => reject(err),
+        { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 }
+      );
+    });
   }
 
   async function resolveUkLocation(rawQuery) {
     const query = rawQuery.trim();
-    if (!query) throw new Error("Enter a UK postcode or city.");
+    if (!query) throw new Error("Enter a UK postcode or town.");
 
     const preset = UK_CITY_PRESETS[query.toLowerCase()];
     if (preset) return preset;
 
-    // Try full UK postcode via postcodes.io
     const cleaned = query.replace(/\s+/g, "");
     if (/^[a-z]{1,2}\d[a-z\d]?\d[a-z]{2}$/i.test(cleaned)) {
       const res = await fetch(
@@ -256,7 +364,6 @@
       }
     }
 
-    // Try UK outcode (e.g. M1, SW1A, EH1)
     if (/^[a-z]{1,2}\d[a-z\d]?$/i.test(cleaned)) {
       const res = await fetch(
         `https://api.postcodes.io/outcodes/${encodeURIComponent(cleaned)}`
@@ -273,13 +380,10 @@
       }
     }
 
-    // Fallback to OpenStreetMap Nominatim restricted to UK
     const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=gb&limit=1&q=${encodeURIComponent(
       query
     )}`;
-    const nomRes = await fetch(nomUrl, {
-      headers: { Accept: "application/json" },
-    });
+    const nomRes = await fetch(nomUrl, { headers: { Accept: "application/json" } });
     if (nomRes.ok) {
       const hits = await nomRes.json();
       if (hits && hits.length > 0) {
@@ -296,7 +400,6 @@
 
   function buildOverpassQuery(lat, lon, radiusMeters) {
     const combinedPattern = state.brands.map((b) => `(${b.osmRegex})`).join("|");
-    // Filter for real physical venues/shops/amenities and match either name or brand
     return `[out:json][timeout:25];
 (
   node(around:${Math.round(radiusMeters)},${lat.toFixed(5)},${lon.toFixed(5)})["name"~"${combinedPattern}",i];
@@ -309,7 +412,6 @@ out center tags;`;
 
   function isLikelyBusinessPoi(tags) {
     if (!tags) return false;
-    // Exclude transport stops, streets, and non-venue features that happen to share a brand name
     if (tags.highway || tags.public_transport || tags.railway || tags.route || tags.waterway) {
       return false;
     }
@@ -390,7 +492,6 @@ out center tags;`;
       });
     }
 
-    // Deduplicate same-brand node+way overlaps within 65 m
     matched.sort((a, b) => b.richness - a.richness || a.distanceKm - b.distanceKm);
     const deduped = [];
     for (const place of matched) {
@@ -399,9 +500,7 @@ out center tags;`;
           existing.brandId === place.brandId &&
           haversineKm(existing.lat, existing.lon, place.lat, place.lon) < 0.065
       );
-      if (!duplicate) {
-        deduped.push(place);
-      }
+      if (!duplicate) deduped.push(place);
     }
 
     deduped.sort((a, b) => a.distanceKm - b.distanceKm);
@@ -412,10 +511,7 @@ out center tags;`;
     let lastError = null;
     for (let i = 0; i < OVERPASS_MIRRORS.length; i++) {
       const endpoint = OVERPASS_MIRRORS[i];
-      setStatus(
-        "loading",
-        `Scanning OpenStreetMap for BLC stores (mirror ${i + 1}/${OVERPASS_MIRRORS.length})...`
-      );
+      setStatus("loading", `Scanning UK BLC stores nearby...`);
       try {
         const body = new URLSearchParams({ data: query });
         const res = await fetch(endpoint, {
@@ -424,20 +520,16 @@ out center tags;`;
           body,
           signal,
         });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        if (!text.trim().startsWith("{")) {
-          throw new Error("Non-JSON Overpass response (server busy)");
-        }
+        if (!text.trim().startsWith("{")) throw new Error("Overpass server busy");
         return JSON.parse(text);
       } catch (err) {
         if (err.name === "AbortError") throw err;
         lastError = err;
       }
     }
-    throw lastError || new Error("All OpenStreetMap Overpass mirrors failed.");
+    throw lastError || new Error("All OpenStreetMap mirrors failed.");
   }
 
   function getAllPlaces() {
@@ -470,15 +562,9 @@ out center tags;`;
     });
   }
 
-  function renderCategoryPills() {
-    const all = getAllPlaces();
-    const counts = {};
-    for (const key of Object.keys(state.categories)) counts[key] = 0;
-    for (const p of all) {
-      counts[p.category] = (counts[p.category] || 0) + 1;
-    }
-
-    el.categoryFilters.innerHTML = Object.entries(state.categories)
+  function renderCategoryPillsInto(container, counts) {
+    if (!container) return;
+    container.innerHTML = Object.entries(state.categories)
       .map(([key, meta]) => {
         const active = state.activeCategories.has(key);
         return `<button type="button" class="cat-pill ${active ? "" : "off"}" data-cat="${escapeHtml(
@@ -491,26 +577,32 @@ out center tags;`;
       })
       .join("");
 
-    el.categoryFilters.querySelectorAll(".cat-pill").forEach((btn) => {
+    container.querySelectorAll(".cat-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.dataset.cat;
-        if (state.activeCategories.has(key)) {
-          state.activeCategories.delete(key);
-        } else {
-          state.activeCategories.add(key);
-        }
+        if (state.activeCategories.has(key)) state.activeCategories.delete(key);
+        else state.activeCategories.add(key);
         renderAll();
       });
     });
+  }
+
+  function renderCategoryPills() {
+    const all = getAllPlaces();
+    const counts = {};
+    for (const key of Object.keys(state.categories)) counts[key] = 0;
+    for (const p of all) counts[p.category] = (counts[p.category] || 0) + 1;
+    renderCategoryPillsInto(el.categoryFilters, counts);
+    renderCategoryPillsInto(el.mobileCatStrip, counts);
   }
 
   function buildPopupHtml(p) {
     const cat = state.categories[p.category] || { label: p.category, color: "#1D4ED8" };
     const redLabel =
       window.BlcExporter.REDEMPTION_LABELS[p.redemption] || p.redemption || "";
-    const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      `${p.displayName} ${p.lat},${p.lon}`
-    )}`;
+    const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(
+      6
+    )},${p.lon.toFixed(6)}`;
     return `<div class="popup-body">
       <span class="popup-cat" style="background:${escapeHtml(cat.color)}">${escapeHtml(
       cat.shortLabel || cat.label
@@ -518,17 +610,17 @@ out center tags;`;
       <h3 class="popup-title">${escapeHtml(p.displayName)}</h3>
       <p class="popup-offer">${escapeHtml(p.offer)}</p>
       <p class="popup-addr">
-        <strong>How to use:</strong> ${escapeHtml(redLabel)}
+        <strong>How to use:</strong> ${escapeHtml(redLabel)} · ${formatMiles(p.distanceKm)}
         ${p.address ? `<br />${escapeHtml(p.address)}` : ""}
         ${p.openingHours ? `<br />Hours: ${escapeHtml(p.openingHours)}` : ""}
       </p>
       <div class="popup-links">
-        <a href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps</a>
+        <a class="popup-btn secondary" href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer">Directions</a>
         ${
           p.blcUrl
-            ? `<a href="${escapeHtml(
+            ? `<a class="popup-btn primary" href="${escapeHtml(
                 p.blcUrl
-              )}" target="_blank" rel="noopener noreferrer">Open in Blue Light Card &rarr;</a>`
+              )}" target="_blank" rel="noopener noreferrer">Open in BLC &rarr;</a>`
             : ""
         }
       </div>
@@ -536,14 +628,14 @@ out center tags;`;
   }
 
   function renderMapMarkers(visible) {
-    markersLayer.clearLayers();
+    markersCluster.clearLayers();
     markerById.clear();
 
     if (radiusCircle) radiusCircle.remove();
-    if (centerMarker) centerMarker.remove();
+    if (userGpsMarker) userGpsMarker.remove();
 
     radiusCircle = L.circle([state.center.lat, state.center.lon], {
-      radius: state.radiusKm * 1000,
+      radius: state.radiusMiles * MI_TO_KM * 1000,
       color: "#134074",
       weight: 1.5,
       dashArray: "6 5",
@@ -551,16 +643,21 @@ out center tags;`;
       fillOpacity: 0.05,
     }).addTo(map);
 
-    centerMarker = L.circleMarker([state.center.lat, state.center.lon], {
-      radius: 6,
-      color: "#ffffff",
-      weight: 2,
-      fillColor: "#0b2545",
-      fillOpacity: 1,
-    })
-      .bindTooltip(`Search centre: ${state.center.label}`, { direction: "top" })
-      .addTo(map);
+    if (state.userGps) {
+      userGpsMarker = L.marker([state.userGps.lat, state.userGps.lon], {
+        icon: L.divIcon({
+          className: "",
+          html: '<div class="user-gps-dot"></div>',
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
+        }),
+        zIndexOffset: 1000,
+      })
+        .bindTooltip("You are here", { direction: "top" })
+        .addTo(map);
+    }
 
+    const markers = [];
     for (const p of visible) {
       const cat = state.categories[p.category] || { color: "#1D4ED8" };
       const initial = (p.brandName || p.name || "?").charAt(0).toUpperCase();
@@ -569,26 +666,37 @@ out center tags;`;
         html: `<div class="blc-marker-pin" style="background:${escapeHtml(
           cat.color
         )}">${escapeHtml(initial)}</div>`,
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
-        popupAnchor: [0, -12],
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+        popupAnchor: [0, -13],
       });
 
-      const marker = L.marker([p.lat, p.lon], { icon })
-        .bindPopup(buildPopupHtml(p), { maxWidth: 280 })
-        .addTo(markersLayer);
+      const marker = L.marker([p.lat, p.lon], { icon }).bindPopup(
+        buildPopupHtml(p),
+        { maxWidth: 280 }
+      );
       markerById.set(p.id, marker);
+      markers.push(marker);
+    }
+
+    if (typeof markersCluster.addLayers === "function") {
+      markersCluster.addLayers(markers);
+    } else {
+      markers.forEach((m) => m.addTo(markersCluster));
     }
   }
 
   function renderPlacesList(visible) {
     el.badgePlaces.textContent = String(visible.length);
     el.badgeCustom.textContent = String(state.customPins.length);
+    if (el.peekSummary) {
+      el.peekSummary.textContent = `${visible.length} BLC deals near ${state.center.label}`;
+    }
 
     if (!visible.length) {
       el.placesList.innerHTML = `<div class="empty-state">
         <p class="empty-title">No matching BLC branches</p>
-        <p class="empty-copy">Try widening the search radius, clearing filters, or scanning a nearby town centre.</p>
+        <p class="empty-copy">Try increasing the radius slider, enabling more categories, or panning to a town centre and tapping "Search this area".</p>
       </div>`;
       return;
     }
@@ -606,7 +714,7 @@ out center tags;`;
             <span class="place-dot" style="background:${escapeHtml(cat.color)}"></span>
             <h3 class="place-name">${escapeHtml(p.displayName)}</h3>
           </div>
-          <span class="place-dist">${p.distanceKm.toFixed(2)} km</span>
+          <span class="place-dist">${formatMiles(p.distanceKm)}</span>
         </div>
         <p class="place-offer">${escapeHtml(p.offer)}</p>
         <div class="place-meta">
@@ -615,9 +723,20 @@ out center tags;`;
         </div>
       `;
       card.addEventListener("click", () => {
-        map.flyTo([p.lat, p.lon], Math.max(map.getZoom(), 16), { duration: 0.5 });
+        if (window.innerWidth <= 860) {
+          el.sidebar.classList.add("collapsed");
+          updatePeekToggleText();
+        }
         const marker = markerById.get(p.id);
-        if (marker) marker.openPopup();
+        if (marker && typeof markersCluster.zoomToShowLayer === "function") {
+          markersCluster.zoomToShowLayer(marker, () => {
+            map.setView([p.lat, p.lon], Math.max(map.getZoom(), 16));
+            marker.openPopup();
+          });
+        } else {
+          map.flyTo([p.lat, p.lon], Math.max(map.getZoom(), 16), { duration: 0.45 });
+          if (marker) marker.openPopup();
+        }
       });
       fragment.appendChild(card);
     });
@@ -628,7 +747,7 @@ out center tags;`;
 
   function renderCustomPinsList() {
     if (!state.customPins.length) {
-      el.customPinsList.innerHTML = `<p class="empty-copy" style="padding:8px 0;">No local pins saved yet.</p>`;
+      el.customPinsList.innerHTML = `<p class="empty-copy" style="padding:6px 0;">No local pins saved yet.</p>`;
       return;
     }
 
@@ -655,9 +774,8 @@ out center tags;`;
     el.customPinsList.querySelectorAll(".delete-pin-btn").forEach((btn) => {
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        const id = btn.dataset.deleteId;
-        state.customPins = state.customPins.filter((p) => p.id !== id);
-        saveCustomPins();
+        state.customPins = state.customPins.filter((p) => p.id !== btn.dataset.deleteId);
+        saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
         renderAll();
       });
     });
@@ -666,7 +784,11 @@ out center tags;`;
       card.addEventListener("click", () => {
         const pin = state.customPins.find((p) => p.id === card.dataset.pinId);
         if (!pin) return;
-        map.flyTo([pin.lat, pin.lon], 16, { duration: 0.5 });
+        if (window.innerWidth <= 860) {
+          el.sidebar.classList.add("collapsed");
+          updatePeekToggleText();
+        }
+        map.flyTo([pin.lat, pin.lon], 16, { duration: 0.45 });
         const marker = markerById.get(pin.id);
         if (marker) marker.openPopup();
       });
@@ -675,13 +797,12 @@ out center tags;`;
 
   function renderExportSummary(visible) {
     el.exportCount.textContent = String(visible.length);
-    const activeLayers = new Set(visible.map((p) => p.category)).size;
-    el.exportLayers.textContent = String(activeLayers);
+    el.exportLayers.textContent = String(new Set(visible.map((p) => p.category)).size);
     const disabled = visible.length === 0;
     el.exportKmlBtn.disabled = disabled;
     el.exportGeojsonBtn.disabled = disabled;
     el.exportCsvBtn.disabled = disabled;
-    el.quickExportKml.disabled = disabled;
+    if (el.quickExportKml) el.quickExportKml.disabled = disabled;
   }
 
   function renderAll() {
@@ -693,25 +814,43 @@ out center tags;`;
     renderExportSummary(visible);
   }
 
+  function updatePeekToggleText() {
+    if (!el.peekToggleLabel) return;
+    const collapsed = el.sidebar.classList.contains("collapsed");
+    el.peekToggleLabel.textContent = collapsed ? "Show list & export" : "Back to map";
+  }
+
   async function scanCoordinates(lat, lon, label) {
-    if (state.abortController) {
-      state.abortController.abort();
-    }
+    if (state.abortController) state.abortController.abort();
     state.abortController = new AbortController();
     state.center = { lat, lon, label };
+    saveJsonStorage(LAST_LOC_KEY, state.center);
+
+    el.locationInput.value = label;
+    if (el.mobileLocationInput) el.mobileLocationInput.value = label;
     el.scanBtn.disabled = true;
 
-    const zoom = state.radiusKm <= 2 ? 14 : state.radiusKm <= 5 ? 13 : state.radiusKm <= 10 ? 12 : 11;
+    const zoom =
+      state.radiusMiles <= 1.5
+        ? 14
+        : state.radiusMiles <= 3.5
+        ? 13
+        : state.radiusMiles <= 6
+        ? 12
+        : 11;
     map.setView([lat, lon], zoom);
 
     try {
-      const query = buildOverpassQuery(lat, lon, state.radiusKm * 1000);
+      const radiusMeters = state.radiusMiles * MI_TO_KM * 1000;
+      const query = buildOverpassQuery(lat, lon, radiusMeters);
       const data = await fetchOverpassWithFailover(query, state.abortController.signal);
       state.osmPlaces = processOverpassElements(data.elements, lat, lon);
       renderAll();
       setStatus(
         "ok",
-        `Found ${state.osmPlaces.length} BLC branches within ${state.radiusKm} km of ${label}.`
+        `Found ${state.osmPlaces.length} BLC branches within ${state.radiusMiles.toFixed(
+          1
+        )} mi of ${label}.`
       );
     } catch (err) {
       if (err.name === "AbortError") return;
@@ -722,7 +861,7 @@ out center tags;`;
   }
 
   async function handleLocationSearch(queryText) {
-    setStatus("loading", `Looking up "${queryText}"...`);
+    setStatus("loading", `Finding "${queryText}"...`);
     el.scanBtn.disabled = true;
     try {
       const loc = await resolveUkLocation(queryText);
@@ -733,11 +872,27 @@ out center tags;`;
     }
   }
 
+  async function locateAndScanUser(isStartup = false) {
+    setStatus("loading", "Getting your live GPS location...");
+    try {
+      const gps = await requestBrowserGps(isStartup ? 5500 : 10000);
+      state.userGps = gps;
+      const label = await reverseGeocodeUkPostcode(gps.lat, gps.lon);
+      await scanCoordinates(gps.lat, gps.lon, label);
+      return true;
+    } catch {
+      if (!isStartup) {
+        setStatus("error", "GPS permission blocked — type your UK postcode above instead.");
+      }
+      return false;
+    }
+  }
+
   function handleExport(format) {
     const visible = getVisiblePlaces();
     if (!visible.length) return;
     const areaSlug = slugify(state.center.label);
-    const title = `Blue Light Card — ${state.center.label} (${state.radiusKm}km)`;
+    const title = `Blue Light Card — ${state.center.label} (${state.radiusMiles}mi)`;
 
     if (format === "kml") {
       const kml = window.BlcExporter.buildKml(visible, state.categories, { title });
@@ -775,40 +930,43 @@ out center tags;`;
       handleLocationSearch(el.locationInput.value);
     });
 
-    el.radiusSlider.addEventListener("input", () => {
-      state.radiusKm = Number(el.radiusSlider.value);
-      el.radiusValue.textContent = `${state.radiusKm} km`;
-    });
-
-    document.querySelectorAll(".city-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        const q = chip.dataset.query;
-        el.locationInput.value = q;
-        handleLocationSearch(q);
+    if (el.mobileSearchForm) {
+      el.mobileSearchForm.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        el.mobileLocationInput.blur();
+        handleLocationSearch(el.mobileLocationInput.value);
       });
+    }
+
+    el.radiusSlider.addEventListener("input", () => {
+      state.radiusMiles = Number(el.radiusSlider.value);
+      el.radiusValue.textContent = `${state.radiusMiles.toFixed(1)} mi`;
     });
 
-    el.geolocateBtn.addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        setStatus("error", "Geolocation is not available in this browser.");
-        return;
-      }
-      setStatus("loading", "Getting your GPS location...");
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          scanCoordinates(pos.coords.latitude, pos.coords.longitude, "My Location");
-        },
-        () => {
-          setStatus("error", "Location access denied — enter a UK postcode instead.");
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
+    el.radiusSlider.addEventListener("change", () => {
+      scanCoordinates(state.center.lat, state.center.lon, state.center.label);
+    });
+
+    el.geolocateBtn.addEventListener("click", () => locateAndScanUser(false));
+    el.fabLocate.addEventListener("click", () => locateAndScanUser(false));
+
+    el.fabLayer.addEventListener("click", () => {
+      applyBaseTileLayer(state.tileStyle === "voyager" ? "osm" : "voyager");
     });
 
     el.scanViewportBtn.addEventListener("click", () => {
       const c = map.getCenter();
-      scanCoordinates(c.lat, c.lng, `Map view (${c.lat.toFixed(3)}, ${c.lng.toFixed(3)})`);
+      reverseGeocodeUkPostcode(c.lat, c.lng).then((label) =>
+        scanCoordinates(c.lat, c.lng, label)
+      );
     });
+
+    if (el.mobilePeekBar) {
+      el.mobilePeekBar.addEventListener("click", () => {
+        el.sidebar.classList.toggle("collapsed");
+        updatePeekToggleText();
+      });
+    }
 
     el.tabBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -860,7 +1018,7 @@ out center tags;`;
             failed++;
             continue;
           }
-          setStatus("loading", `Geocoding ${i + 1}/${lines.length}: ${name} (${locQuery})...`);
+          setStatus("loading", `Geocoding ${i + 1}/${lines.length}: ${name}...`);
           try {
             const loc = await resolveUkLocation(locQuery);
             state.customPins.unshift({
@@ -876,14 +1034,14 @@ out center tags;`;
             failed++;
           }
         }
-        saveCustomPins();
+        saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
         state.activeCategories.add("custom");
         bulkInput.value = "";
         if (bulkBtn) bulkBtn.disabled = false;
         renderAll();
         setStatus(
           added > 0 ? "ok" : "error",
-          `Imported ${added} local BLC pin${added === 1 ? "" : "s"}${failed ? ` (${failed} failed — check postcode format)` : ""}.`
+          `Imported ${added} local pin${added === 1 ? "" : "s"}${failed ? ` (${failed} failed)` : ""}.`
         );
       });
     }
@@ -908,16 +1066,16 @@ out center tags;`;
           osmRegex: `^${escaped}`,
           blcUrl: "https://www.bluelightcard.co.uk/en/our-brands",
         };
-        const saved = loadExtraBrands().filter((x) => x.id !== newBrand.id);
+        const saved = loadJsonStorage(EXTRA_BRANDS_KEY, []).filter((x) => x.id !== newBrand.id);
         saved.push(newBrand);
-        saveExtraBrands(saved);
+        saveJsonStorage(EXTRA_BRANDS_KEY, saved);
         if (!state.brands.some((x) => x.id === newBrand.id)) {
           state.brands.push(newBrand);
           state.compiledBrands.push({ ...newBrand, regex: new RegExp(newBrand.osmRegex, "i") });
         }
         nameEl.value = "";
         offerEl.value = "";
-        setStatus("ok", `Added "${brandName}" to scanner — re-scanning ${state.center.label}...`);
+        setStatus("ok", `Added "${brandName}" — re-scanning ${state.center.label}...`);
         await scanCoordinates(state.center.lat, state.center.lon, state.center.label);
       });
     }
@@ -939,20 +1097,19 @@ out center tags;`;
         address: el.pinAddress.value.trim(),
       };
       state.customPins.unshift(pin);
-      saveCustomPins();
+      saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
       el.customPinForm.reset();
       state.activeCategories.add("custom");
       renderAll();
-      map.flyTo([pin.lat, pin.lon], 16, { duration: 0.5 });
-      setStatus("ok", `Saved local BLC pin "${pin.name}".`);
+      map.flyTo([pin.lat, pin.lon], 16, { duration: 0.45 });
+      setStatus("ok", `Saved local pin "${pin.name}".`);
     });
 
     el.importJsonInput.addEventListener("change", async (ev) => {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
       try {
-        const text = await file.text();
-        const items = JSON.parse(text);
+        const items = JSON.parse(await file.text());
         if (!Array.isArray(items)) throw new Error("JSON must be an array of pins.");
         let added = 0;
         for (const item of items) {
@@ -968,7 +1125,7 @@ out center tags;`;
             added++;
           }
         }
-        saveCustomPins();
+        saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
         renderAll();
         setStatus("ok", `Imported ${added} local BLC pins.`);
       } catch (err) {
@@ -979,24 +1136,42 @@ out center tags;`;
     });
 
     el.exportKmlBtn.addEventListener("click", () => handleExport("kml"));
-    el.quickExportKml.addEventListener("click", () => handleExport("kml"));
+    if (el.quickExportKml) el.quickExportKml.addEventListener("click", () => handleExport("kml"));
     el.exportGeojsonBtn.addEventListener("click", () => handleExport("geojson"));
     el.exportCsvBtn.addEventListener("click", () => handleExport("csv"));
-
-    el.mobileSheetToggle.addEventListener("click", () => {
-      el.sidebar.classList.toggle("collapsed");
-    });
   }
 
   async function boot() {
     initMap();
-    state.customPins = loadCustomPins();
+    state.customPins = loadJsonStorage(CUSTOM_PINS_KEY, []);
     bindEvents();
+    updatePeekToggleText();
     try {
       await loadBrandCatalog();
       renderAll();
-      // Auto-scan Central London on first open so map is immediately rich
-      await handleLocationSearch(el.locationInput.value);
+
+      // 1. Try live browser GPS first (defaults to the user's real location!)
+      const gotGps = await locateAndScanUser(true);
+      if (gotGps) return;
+
+      // 2. Fall back to last saved location on this device
+      const lastLoc = loadJsonStorage(LAST_LOC_KEY, null);
+      if (lastLoc && Number.isFinite(lastLoc.lat) && Number.isFinite(lastLoc.lon)) {
+        await scanCoordinates(lastLoc.lat, lastLoc.lon, lastLoc.label || "Saved Area");
+        return;
+      }
+
+      // 3. Fall back to approximate UK IP location (no hardcoded London!)
+      setStatus("loading", "Detecting your UK area...");
+      const ipLoc = await detectIpLocationUk();
+      if (ipLoc) {
+        await scanCoordinates(ipLoc.lat, ipLoc.lon, ipLoc.label);
+        return;
+      }
+
+      // 4. Final neutral UK view inviting postcode or GPS tap
+      setStatus("ok", "Tap the GPS target button or enter your UK postcode to scan deals near you.");
+      if (el.peekSummary) el.peekSummary.textContent = "Enter UK postcode or tap GPS";
     } catch (err) {
       setStatus("error", err.message);
     }
