@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Light Map — UK Discount Map &amp; Google My Maps Exporter</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b2545'/><circle cx='16' cy='14' r='5' fill='%2338bdf8'/><path d='M16 28s-8-6.2-8-14a8 8 0 1 1 16 0c0 7.8-8 14-8 14z' fill='none' stroke='white' stroke-width='2.4'/></svg>" />
+  <meta name="description" content="Explore UK Blue Light Card participating high-street stores, restaurants, supermarkets, cinemas, gyms, and motoring centres on a live map, and export KML/GeoJSON overlays for Google My Maps." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Sidebar / Control Panel -->
+    <aside id="sidebar" class="sidebar" aria-label="Map controls and results">
+      <header class="brand-header">
+        <div class="brand-title-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </div>
+          <div>
+            <h1>Blue Light Map</h1>
+            <p class="subtitle">UK Discount Overlay &amp; Google My Maps Exporter</p>
+          </div>
+        </div>
+        <button id="mobile-sheet-toggle" class="icon-btn mobile-only" type="button" aria-label="Toggle panel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Location Search Form -->
+      <section class="search-section" aria-label="Search UK location">
+        <form id="location-form" class="search-form" autocomplete="off">
+          <label for="location-input" class="sr-only">UK postcode or town/city</label>
+          <div class="input-group">
+            <input
+              id="location-input"
+              type="text"
+              placeholder="UK postcode or city (e.g. M1 1AE, Bristol)"
+              value="SW1A 1AA"
+              required
+            />
+            <button id="geolocate-btn" type="button" class="icon-btn" title="Use my current location" aria-label="Use my current location">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+              </svg>
+            </button>
+            <button id="scan-btn" type="submit" class="primary-btn">Scan Area</button>
+          </div>
+
+          <div class="radius-row">
+            <label for="radius-slider">Search radius</label>
+            <input id="radius-slider" type="range" min="1" max="15" step="0.5" value="2.5" />
+            <span id="radius-value" class="mono-badge">2.5 km</span>
+          </div>
+
+          <div class="quick-cities" aria-label="Quick UK city presets">
+            <button type="button" class="city-chip" data-query="SW1A 1AA">London</button>
+            <button type="button" class="city-chip" data-query="M1 1AE">Manchester</button>
+            <button type="button" class="city-chip" data-query="B2 4QA">Birmingham</button>
+            <button type="button" class="city-chip" data-query="EH1 1YZ">Edinburgh</button>
+            <button type="button" class="city-chip" data-query="BS1 4TR">Bristol</button>
+            <button type="button" class="city-chip" data-query="LS1 4DY">Leeds</button>
+          </div>
+        </form>
+
+        <div id="status-bar" class="status-bar" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="status-text">Ready — enter a UK postcode and click Scan Area.</span>
+        </div>
+      </section>
+
+      <!-- Navigation Tabs -->
+      <nav class="tab-bar" role="tablist" aria-label="Panel views">
+        <button id="tab-places" class="tab-btn active" role="tab" aria-selected="true" data-tab="places" type="button">
+          Places <span id="badge-places" class="count-pill">0</span>
+        </button>
+        <button id="tab-custom" class="tab-btn" role="tab" aria-selected="false" data-tab="custom" type="button">
+          Local Pins <span id="badge-custom" class="count-pill">0</span>
+        </button>
+        <button id="tab-export" class="tab-btn" role="tab" aria-selected="false" data-tab="export" type="button">
+          Export Map
+        </button>
+      </nav>
+
+      <!-- Tab 1: Places & Filters -->
+      <div id="panel-places" class="tab-panel active" role="tabpanel" aria-labelledby="tab-places">
+        <div class="filter-controls">
+          <div id="category-filters" class="category-pills" aria-label="Filter by category"></div>
+          <div class="subfilter-row">
+            <input
+              id="place-search"
+              type="search"
+              class="compact-input"
+              placeholder="Filter brand or street..."
+              aria-label="Filter places by brand or street"
+            />
+            <select id="redemption-filter" class="compact-select" aria-label="Filter by redemption type">
+              <option value="all">All types</option>
+              <option value="in-store">Show card in-store</option>
+              <option value="shopping-card">Shopping Card</option>
+              <option value="voucher">Voucher / Booking</option>
+              <option value="fuel-card">Fuel Card</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="places-list" class="places-list" aria-live="polite">
+          <div class="empty-state">
+            <p class="empty-title">No area scanned yet</p>
+            <p class="empty-copy">Pick a UK city chip or type any postcode above to pull live store branches from OpenStreetMap.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Custom Local Pins & Extra Deals -->
+      <div id="panel-custom" class="tab-panel" role="tabpanel" aria-labelledby="tab-custom">
+        <div class="custom-intro">
+          <p>
+            Blue Light Card's <strong>Near You</strong> local independent offers are app-only. Add them in bulk by pasting <code>Name | Postcode | Offer</code> lines below, or drop a pin on the map.
+          </p>
+          <button id="pick-on-map-btn" type="button" class="secondary-btn full-width">
+            Drop a pin by clicking the map
+          </button>
+        </div>
+
+        <form id="bulk-paste-form" class="pin-form">
+          <div class="field">
+            <label for="bulk-paste-input">Bulk paste local deals (Name | Postcode | Offer)</label>
+            <textarea
+              id="bulk-paste-input"
+              rows="3"
+              placeholder="Corner Roast Coffee | SW1E 5JL | 15% off coffee&#10;High St Barber | M1 2BZ | 20% off cuts"
+              style="width:100%;padding:7px 9px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:12px;font-family:inherit;resize:vertical;"
+            ></textarea>
+          </div>
+          <button id="bulk-import-btn" type="submit" class="primary-btn full-width">Geocode Postcodes &amp; Add Pins</button>
+        </form>
+
+        <form id="custom-brand-form" class="pin-form">
+          <div class="field">
+            <label for="extra-brand-name">Add a national chain missing from our 194-brand list</label>
+            <input id="extra-brand-name" type="text" placeholder="e.g. Greggs, Costa, Waterstones" required />
+          </div>
+          <div class="field">
+            <label for="extra-brand-offer">Offer summary</label>
+            <input id="extra-brand-offer" type="text" placeholder="e.g. 10% off with Blue Light Card" required />
+          </div>
+          <button type="submit" class="secondary-btn full-width">Add Chain &amp; Re-scan Area</button>
+        </form>
+
+        <form id="custom-pin-form" class="pin-form">
+          <div class="field">
+            <label for="pin-name">Single pin — Business name</label>
+            <input id="pin-name" type="text" placeholder="e.g. Corner Roast Coffee" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="pin-lat">Latitude</label>
+              <input id="pin-lat" type="number" step="any" placeholder="51.5014" required />
+            </div>
+            <div class="field">
+              <label for="pin-lon">Longitude</label>
+              <input id="pin-lon" type="number" step="any" placeholder="-0.1419" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="pin-offer">Discount / offer</label>
+            <input id="pin-offer" type="text" placeholder="e.g. 15% off coffee &amp; pastries" required />
+          </div>
+          <div class="field">
+            <label for="pin-address">Address or notes (optional)</label>
+            <input id="pin-address" type="text" placeholder="e.g. 42 High St — show physical card" />
+          </div>
+          <button type="submit" class="secondary-btn full-width">Save Single Pin</button>
+        </form>
+
+        <div class="custom-list-header">
+          <span>Saved local pins</span>
+          <label class="link-action" for="import-json-input">Import JSON</label>
+          <input id="import-json-input" type="file" accept=".json" hidden />
+        </div>
+        <div id="custom-pins-list" class="places-list compact"></div>
+      </div>
+
+      <!-- Tab 3: Export to Google My Maps -->
+      <div id="panel-export" class="tab-panel" role="tabpanel" aria-labelledby="tab-export">
+        <div class="export-summary">
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span class="metric-label">Visible Pins</span>
+              <strong id="export-count" class="metric-value">0</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Active Layers</span>
+              <strong id="export-layers" class="metric-value">0</strong>
+            </div>
+          </div>
+          <p class="export-note">
+            Exports reflect your currently active category &amp; redemption filters plus any saved Local Pins.
+          </p>
+        </div>
+
+        <div class="export-actions">
+          <button id="export-kml-btn" type="button" class="primary-btn full-width">
+            Download Google My Maps (.kml)
+          </button>
+          <button id="export-geojson-btn" type="button" class="secondary-btn full-width">
+            Download GeoJSON (.geojson)
+          </button>
+          <button id="export-csv-btn" type="button" class="secondary-btn full-width">
+            Download Spreadsheet (.csv)
+          </button>
+        </div>
+
+        <section class="guide-box" aria-label="How to load into Google Maps mobile app">
+          <h2>Load into Google Maps on your phone</h2>
+          <ol class="guide-steps">
+            <li>Go to <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">google.com/mymaps</a> on desktop or mobile browser and click <strong>Create a new map</strong>.</li>
+            <li>In the untitled layer, click <strong>Import</strong> and upload your downloaded <code>.kml</code> file.</li>
+            <li>Name your map (e.g. <em>Blue Light Card — Local</em>). All pins arrive colour-coded by category with offer details.</li>
+            <li>Open the <strong>Google Maps app</strong> on your phone → tap <strong>You / Saved</strong> → scroll to <strong>Maps</strong> → tap your BLC map to toggle the overlay on or off anytime.</li>
+          </ol>
+        </section>
+
+        <p class="disclaimer">
+          Brand offers are compiled from public <code>bluelightcard.co.uk</code> listings; physical locations come from OpenStreetMap (ODbL). Always confirm latest offer T&amp;Cs in the Blue Light Card app before paying.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Map Canvas -->
+    <main class="map-stage" aria-label="Interactive UK discount map">
+      <div id="map" class="map-canvas"></div>
+      <div id="map-banner" class="map-banner hidden" role="status">
+        Click anywhere on the map to capture coordinates for your local BLC pin.
+        <button id="cancel-pick-btn" type="button" class="banner-cancel">Cancel</button>
+      </div>
+      <div class="map-floating-bar">
+        <button id="scan-viewport-btn" type="button" class="float-btn" title="Scan the area currently shown on the map">
+          Scan this map view
+        </button>
+        <button id="quick-export-kml" type="button" class="float-btn accent" title="Quick download KML for Google My Maps">
+          Export KML
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="./kml-exporter.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
