@@ -255,14 +255,14 @@
     if (pct) {
       if (/food/i.test(s)) return `${pct[1]} off food`;
       if (/bill|order/i.test(s)) return `${pct[1]} off bill`;
-      if (/mot|servic/i.test(s)) return `${pct[1]} off MOT/service`;
+      if (/\bmot\b|servicing|car service/i.test(s)) return `${pct[1]} off MOT/service`;
       if (/sim|airtime|plan/i.test(s)) return `${pct[1]} off plans`;
       if (/membership/i.test(s)) return `${pct[1]} off gym`;
       if (/full price/i.test(s)) return `${pct[1]} off full price`;
       return `${pct[1]} off`;
     }
     if (gbp) {
-      if (/servic/i.test(s)) return `${gbp[1]} off servicing`;
+      if (/servicing|car service/i.test(s)) return `${gbp[1]} off servicing`;
       if (/tyre/i.test(s)) return `${gbp[1]} off tyres`;
       if (/holiday/i.test(s)) return `${gbp[1]} off holidays`;
       return `${gbp[1]} off`;
