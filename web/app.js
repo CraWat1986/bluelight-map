@@ -1110,7 +1110,7 @@ out center tags;`;
     el.cardBlc.href = appLink;
     el.cardBlc.textContent = `Open ${brandLabel} in BLC App →`;
     el.cardAppHint.textContent = isDirectCompany
-      ? `Opens ${brandLabel}'s specific offer page directly inside your logged-in Blue Light Card app`
+      ? `Opens the ${brandLabel} offer page directly inside your logged-in Blue Light Card app`
       : `Opens ${brandLabel} search directly inside your logged-in Blue Light Card app`;
 
     // Secondary buttons: Directions, Show My Digital Card in BLC App, and Public Web Info
