@@ -8,8 +8,10 @@
     "https://overpass.private.coffee/api/interpreter",
   ];
 
+  const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/bright";
+
   const UK_CITY_PRESETS = {
-    london: { lat: 51.5074, lon: -0.1278, label: "Central London" },
+    london: { lat: 51.5074, lon: -0.1278, label: "London" },
     manchester: { lat: 53.4808, lon: -2.2426, label: "Manchester" },
     birmingham: { lat: 52.4862, lon: -1.8904, label: "Birmingham" },
     edinburgh: { lat: 55.9533, lon: -3.1883, label: "Edinburgh" },
@@ -19,7 +21,7 @@
     liverpool: { lat: 53.4084, lon: -2.9916, label: "Liverpool" },
     cardiff: { lat: 51.4816, lon: -3.1791, label: "Cardiff" },
     belfast: { lat: 54.5973, lon: -5.9301, label: "Belfast" },
-    newcastle: { lat: 54.9783, lon: -1.6178, label: "Newcastle upon Tyne" },
+    newcastle: { lat: 54.9783, lon: -1.6178, label: "Newcastle" },
     sheffield: { lat: 53.3811, lon: -1.4701, label: "Sheffield" },
     nottingham: { lat: 52.9548, lon: -1.1581, label: "Nottingham" },
     leicester: { lat: 52.6369, lon: -1.1398, label: "Leicester" },
@@ -36,6 +38,7 @@
   const LAST_LOC_KEY = "blc_map_last_location_v1";
   const FAV_BRANDS_KEY = "blc_map_fav_brands_v1";
   const MI_TO_KM = 1.609344;
+  const MIN_SCAN_ZOOM = 12;
 
   const state = {
     categories: {},
@@ -43,95 +46,87 @@
     compiledBrands: [],
     allBrands: [],
     digitalCategories: {},
+    activeCategories: new Set(),
+    brandFilter: "",
+    redemptionFilter: "all",
     digitalSearch: "",
     digitalMode: "all",
     digitalCategory: "all",
     favBrandIds: new Set(),
-    activeCategories: new Set(),
-    redemptionFilter: "all",
-    searchText: "",
-    center: { lat: 52.6369, lon: -1.1398, label: "UK" },
-    userGps: null,
-    radiusMiles: 2.0,
     osmPlaces: [],
     customPins: [],
+    userGps: null,
+    selectedPlace: null,
+    fetchedBounds: null,
     pickMode: false,
-    tileStyle: "clean",
     abortController: null,
+    moveTimer: null,
+    mapReady: false,
   };
 
   let map;
-  let baseTileLayer;
-  let markersCluster;
-  let radiusCircle;
-  let userGpsMarker;
-  let markerById = new Map();
+  let gpsMarker;
 
   const el = {
-    sidebar: document.getElementById("sidebar"),
-    mobilePeekBar: document.getElementById("mobile-peek-bar"),
-    peekSummary: document.getElementById("peek-summary"),
-    peekStatusDot: document.getElementById("peek-status-dot"),
-    peekToggleLabel: document.getElementById("peek-toggle-label"),
-    mobileSearchForm: document.getElementById("mobile-search-form"),
-    mobileLocationInput: document.getElementById("mobile-location-input"),
-    mobileCatStrip: document.getElementById("mobile-cat-strip"),
-    locationForm: document.getElementById("location-form"),
-    locationInput: document.getElementById("location-input"),
-    geolocateBtn: document.getElementById("geolocate-btn"),
-    fabLocate: document.getElementById("fab-locate"),
-    fabLayer: document.getElementById("fab-layer"),
-    scanBtn: document.getElementById("scan-btn"),
-    radiusSlider: document.getElementById("radius-slider"),
-    radiusValue: document.getElementById("radius-value"),
-    statusBar: document.getElementById("status-bar"),
+    searchForm: document.getElementById("search-form"),
+    searchInput: document.getElementById("search-input"),
+    clearSearchBtn: document.getElementById("clear-search-btn"),
+    categoryChips: document.getElementById("category-chips"),
+    statusPill: document.getElementById("status-pill"),
+    statusDot: document.getElementById("status-dot"),
     statusText: document.getElementById("status-text"),
-    tabBtns: document.querySelectorAll(".tab-btn"),
-    tabPanels: document.querySelectorAll(".tab-panel"),
-    badgePlaces: document.getElementById("badge-places"),
-    badgeDigital: document.getElementById("badge-digital"),
-    badgeCustom: document.getElementById("badge-custom"),
-    digitalSearch: document.getElementById("digital-search"),
-    digitalModePills: document.getElementById("digital-mode-pills"),
-    digitalCatPills: document.getElementById("digital-cat-pills"),
-    digitalList: document.getElementById("digital-list"),
-    categoryFilters: document.getElementById("category-filters"),
-    placeSearch: document.getElementById("place-search"),
-    redemptionFilter: document.getElementById("redemption-filter"),
-    placesList: document.getElementById("places-list"),
-    pickOnMapBtn: document.getElementById("pick-on-map-btn"),
-    mapBanner: document.getElementById("map-banner"),
+    pickBanner: document.getElementById("pick-banner"),
     cancelPickBtn: document.getElementById("cancel-pick-btn"),
-    customPinForm: document.getElementById("custom-pin-form"),
-    pinName: document.getElementById("pin-name"),
-    pinLat: document.getElementById("pin-lat"),
-    pinLon: document.getElementById("pin-lon"),
-    pinOffer: document.getElementById("pin-offer"),
-    pinAddress: document.getElementById("pin-address"),
-    customPinsList: document.getElementById("custom-pins-list"),
-    importJsonInput: document.getElementById("import-json-input"),
-    exportCount: document.getElementById("export-count"),
-    exportLayers: document.getElementById("export-layers"),
-    exportKmlBtn: document.getElementById("export-kml-btn"),
-    exportGeojsonBtn: document.getElementById("export-geojson-btn"),
-    exportCsvBtn: document.getElementById("export-csv-btn"),
-    quickExportKml: document.getElementById("quick-export-kml"),
-    scanViewportBtn: document.getElementById("scan-viewport-btn"),
+    locateBtn: document.getElementById("locate-btn"),
+    bottomDock: document.getElementById("bottom-dock"),
+    dockList: document.getElementById("dock-list"),
+    dockDigital: document.getElementById("dock-digital"),
+    dockMore: document.getElementById("dock-more"),
+    dockCount: document.getElementById("dock-count"),
+    placeCard: document.getElementById("place-card"),
+    cardCat: document.getElementById("card-cat"),
+    cardDist: document.getElementById("card-dist"),
+    cardClose: document.getElementById("card-close"),
+    cardName: document.getElementById("card-name"),
+    cardOffer: document.getElementById("card-offer"),
+    cardMeta: document.getElementById("card-meta"),
+    cardGmaps: document.getElementById("card-gmaps"),
+    cardBlc: document.getElementById("card-blc"),
+    drawerBackdrop: document.getElementById("drawer-backdrop"),
+    drawer: document.getElementById("drawer"),
+    drawerClose: document.getElementById("drawer-close"),
+    dtabs: document.querySelectorAll(".dtab"),
+    dpanels: document.querySelectorAll(".dpanel"),
+    dtabNearbyCount: document.getElementById("dtab-nearby-count"),
+    dtabDigitalCount: document.getElementById("dtab-digital-count"),
+    nearbyFilter: document.getElementById("nearby-filter"),
+    redemptionSelect: document.getElementById("redemption-select"),
+    nearbyList: document.getElementById("nearby-list"),
+    digitalSearch: document.getElementById("digital-search"),
+    digitalModes: document.getElementById("digital-modes"),
+    digitalCats: document.getElementById("digital-cats"),
+    digitalList: document.getElementById("digital-list"),
+    exportPinCount: document.getElementById("export-pin-count"),
+    btnKml: document.getElementById("btn-kml"),
+    btnGeojson: document.getElementById("btn-geojson"),
+    btnCsv: document.getElementById("btn-csv"),
+    btnPickMap: document.getElementById("btn-pick-map"),
+    bulkForm: document.getElementById("bulk-form"),
+    bulkInput: document.getElementById("bulk-input"),
+    bulkBtn: document.getElementById("bulk-btn"),
+    singlePinForm: document.getElementById("single-pin-form"),
+    spName: document.getElementById("sp-name"),
+    spOffer: document.getElementById("sp-offer"),
+    spLat: document.getElementById("sp-lat"),
+    spLon: document.getElementById("sp-lon"),
+    savedLocalList: document.getElementById("saved-local-list"),
+    extraBrandForm: document.getElementById("extra-brand-form"),
+    ebName: document.getElementById("eb-name"),
+    ebOffer: document.getElementById("eb-offer"),
   };
 
-  function setStatus(kind, message) {
-    el.statusBar.className = "status-bar" + (kind ? " " + kind : "");
-    el.statusText.textContent = message;
-    if (el.peekStatusDot) {
-      el.peekStatusDot.className = "peek-dot" + (kind ? " " + kind : "");
-    }
-    if (el.peekSummary && kind === "loading") {
-      el.peekSummary.textContent = message;
-    }
-  }
-
-  function escapeHtml(value) {
-    return String(value == null ? "" : value)
+  function esc(v) {
+    return String(v == null ? "" : v)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -139,35 +134,7 @@
       .replace(/'/g, "&#39;");
   }
 
-  function haversineKm(lat1, lon1, lat2, lon2) {
-    const R = 6371;
-    const toRad = (d) => (d * Math.PI) / 180;
-    const dLat = toRad(lat2 - lat1);
-    const dLon = toRad(lon2 - lon1);
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  }
-
-  function formatMiles(km) {
-    const mi = km / MI_TO_KM;
-    return mi < 0.1 ? `${Math.round(km * 1000)} m` : `${mi.toFixed(1)} mi`;
-  }
-
-  function slugify(str) {
-    return String(str || "uk")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 32);
-  }
-
-  function isInsideUk(lat, lon) {
-    return lat >= 49.8 && lat <= 60.9 && lon >= -8.6 && lon <= 1.9;
-  }
-
-  function loadJsonStorage(key, fallback) {
+  function loadStorage(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : fallback;
@@ -176,282 +143,365 @@
     }
   }
 
-  function saveJsonStorage(key, val) {
+  function saveStorage(key, val) {
     try {
       localStorage.setItem(key, JSON.stringify(val));
     } catch {
-      // Ignore quota errors
+      // ignore
     }
   }
 
-  function applyBaseTileLayer(style) {
-    if (baseTileLayer) baseTileLayer.remove();
-    state.tileStyle = style;
-    baseTileLayer = L.tileLayer(
-      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      {
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }
-    ).addTo(map);
-    const pane = map.getPane("tilePane");
-    if (pane) {
-      pane.style.filter =
-        style === "clean" ? "saturate(0.65) contrast(0.95) brightness(1.04)" : "";
-    }
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const rad = (d) => (d * Math.PI) / 180;
+    const a =
+      Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+      Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  function initMap() {
-    map = L.map("map", {
-      center: [54.0, -2.5],
-      zoom: 6,
-      zoomControl: true,
-    });
-
-    applyBaseTileLayer("clean");
-
-    if (typeof L.markerClusterGroup === "function") {
-      markersCluster = L.markerClusterGroup({
-        maxClusterRadius: 42,
-        spiderfyOnMaxZoom: true,
-        showCoverageOnHover: false,
-        iconCreateFunction(cluster) {
-          const count = cluster.getChildCount();
-          const size = count >= 50 ? 44 : count >= 15 ? 40 : 36;
-          return L.divIcon({
-            html: `<div class="blc-cluster-inner">${count}</div>`,
-            className: "blc-cluster",
-            iconSize: [size, size],
-          });
-        },
-      }).addTo(map);
-    } else {
-      markersCluster = L.layerGroup().addTo(map);
-    }
-
-    map.on("click", (ev) => {
-      if (!state.pickMode) return;
-      el.pinLat.value = ev.latlng.lat.toFixed(6);
-      el.pinLon.value = ev.latlng.lng.toFixed(6);
-      setPickMode(false);
-      el.sidebar.classList.remove("collapsed");
-      el.pinName.focus();
-      setStatus("ok", "Location captured — enter business name & offer, then save.");
-    });
+  function formatMiles(km) {
+    const mi = km / MI_TO_KM;
+    return mi < 0.1 ? `${Math.round(km * 1000)} m` : `${mi.toFixed(1)} mi`;
   }
 
-  function setPickMode(enabled) {
-    state.pickMode = enabled;
-    el.mapBanner.classList.toggle("hidden", !enabled);
-    el.pickOnMapBtn.classList.toggle("active", enabled);
-    if (enabled && window.innerWidth <= 860) {
-      el.sidebar.classList.add("collapsed");
-    }
-    if (map) {
-      map.getContainer().style.cursor = enabled ? "crosshair" : "";
-    }
+  function isInsideUk(lat, lon) {
+    return lat >= 49.8 && lat <= 60.9 && lon >= -8.6 && lon <= 1.9;
   }
 
-  async function loadBrandCatalog() {
+  function setStatus(kind, text) {
+    el.statusDot.className = "status-dot" + (kind ? " " + kind : "");
+    el.statusText.textContent = text;
+    el.statusPill.classList.remove("hidden");
+  }
+
+  async function loadCatalogs() {
     let data = window.__EMBEDDED_BRANDS__ || null;
     if (!data) {
-      const candidatePaths = ["../data/brands.json", "./data/brands.json", "/data/brands.json"];
-      for (const path of candidatePaths) {
+      for (const p of ["../data/brands.json", "./data/brands.json", "/data/brands.json"]) {
         try {
-          const res = await fetch(path);
-          if (res.ok) {
-            data = await res.json();
+          const r = await fetch(p);
+          if (r.ok) {
+            data = await r.json();
             break;
           }
-        } catch {
-          // Try next
-        }
+        } catch {}
       }
     }
-    if (!data) throw new Error("Could not load brands.json dataset.");
-
+    if (!data) throw new Error("Failed to load brand catalog.");
     state.categories = data.metadata.categories;
     state.brands = [...data.brands];
-    const savedExtra = loadJsonStorage(EXTRA_BRANDS_KEY, []);
-    if (Array.isArray(savedExtra)) {
-      for (const b of savedExtra) {
-        if (b && b.id && !state.brands.some((x) => x.id === b.id)) {
-          state.brands.push(b);
-        }
+    const extra = loadStorage(EXTRA_BRANDS_KEY, []);
+    if (Array.isArray(extra)) {
+      for (const b of extra) {
+        if (b && b.id && !state.brands.some((x) => x.id === b.id)) state.brands.push(b);
       }
     }
-    state.compiledBrands = state.brands.map((b) => ({
-      ...b,
-      regex: new RegExp(b.osmRegex, "i"),
-    }));
+    state.compiledBrands = state.brands.map((b) => ({ ...b, regex: new RegExp(b.osmRegex, "i") }));
     state.activeCategories = new Set(Object.keys(state.categories));
 
-    // Load unified physical + digital directory (all 629 public BLC brands)
     let allData = window.__EMBEDDED_ALL_BRANDS__ || null;
     if (!allData) {
-      for (const path of ["../data/all-brands.json", "./data/all-brands.json", "/data/all-brands.json"]) {
+      for (const p of ["../data/all-brands.json", "./data/all-brands.json", "/data/all-brands.json"]) {
         try {
-          const res = await fetch(path);
-          if (res.ok) {
-            allData = await res.json();
+          const r = await fetch(p);
+          if (r.ok) {
+            allData = await r.json();
             break;
           }
-        } catch {
-          // Try next
-        }
+        } catch {}
       }
     }
     if (allData && Array.isArray(allData.brands)) {
       state.allBrands = allData.brands;
       state.digitalCategories = (allData.metadata && allData.metadata.digitalCategories) || {};
-    } else {
-      state.allBrands = state.brands.map((b) => ({
-        name: b.name,
-        id: b.id,
-        mode: "both",
-        physCategory: b.category,
-        digitalCategory: "fashion-online",
-        offer: b.offer,
-        blcUrl: b.blcUrl,
-      }));
     }
-    const savedFavs = loadJsonStorage(FAV_BRANDS_KEY, []);
-    state.favBrandIds = new Set(Array.isArray(savedFavs) ? savedFavs : []);
+    state.favBrandIds = new Set(loadStorage(FAV_BRANDS_KEY, []));
   }
 
-  async function reverseGeocodeUkPostcode(lat, lon) {
-    try {
-      const res = await fetch(
-        `https://api.postcodes.io/postcodes?lon=${lon.toFixed(5)}&lat=${lat.toFixed(5)}&limit=1`
-      );
-      if (res.ok) {
-        const json = await res.json();
-        if (json.result && json.result.length) {
-          const r = json.result[0];
-          return r.admin_district
-            ? `${r.postcode} (${r.admin_district})`
-            : r.postcode;
+  function initMap() {
+    map = new maplibregl.Map({
+      container: "map",
+      style: MAP_STYLE_URL,
+      center: [-1.8, 53.2],
+      zoom: 6,
+      attributionControl: true,
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+    map.on("load", () => {
+      state.mapReady = true;
+
+      map.addSource("blc-places", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+        cluster: true,
+        clusterMaxZoom: 14,
+        clusterRadius: 42,
+      });
+
+      // Cluster circles
+      map.addLayer({
+        id: "clusters",
+        type: "circle",
+        source: "blc-places",
+        filter: ["has", "point_count"],
+        paint: {
+          "circle-color": "#0b2545",
+          "circle-radius": ["step", ["get", "point_count"], 17, 15, 21, 50, 26],
+          "circle-stroke-width": 2.5,
+          "circle-stroke-color": "#ffffff",
+        },
+      });
+
+      map.addLayer({
+        id: "cluster-count",
+        type: "symbol",
+        source: "blc-places",
+        filter: ["has", "point_count"],
+        layout: {
+          "text-field": ["get", "point_count_abbreviated"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 12.5,
+        },
+        paint: {
+          "text-color": "#ffffff",
+        },
+      });
+
+      // Individual colour-coded store dots
+      map.addLayer({
+        id: "unclustered-point",
+        type: "circle",
+        source: "blc-places",
+        filter: ["!", ["has", "point_count"]],
+        paint: {
+          "circle-color": ["get", "color"],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 7.5, 16, 10.5],
+          "circle-stroke-width": 2.5,
+          "circle-stroke-color": "#ffffff",
+        },
+      });
+
+      // Clean Google-Maps-style store name labels when zoomed in
+      map.addLayer({
+        id: "unclustered-label",
+        type: "symbol",
+        source: "blc-places",
+        minzoom: 14.2,
+        filter: ["!", ["has", "point_count"]],
+        layout: {
+          "text-field": ["get", "displayName"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 11.5,
+          "text-offset": [0, 1.35],
+          "text-anchor": "top",
+          "text-optional": true,
+        },
+        paint: {
+          "text-color": "#0b2545",
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 1.6,
+        },
+      });
+
+      // Tap cluster to zoom in
+      map.on("click", "clusters", (e) => {
+        const feats = map.queryRenderedFeatures(e.point, { layers: ["clusters"] });
+        if (!feats.length) return;
+        const clusterId = feats[0].properties.cluster_id;
+        map.getSource("blc-places").getClusterExpansionZoom(clusterId, (err, zoom) => {
+          if (err) return;
+          map.easeTo({ center: feats[0].geometry.coordinates, zoom: Math.min(zoom + 0.5, 17) });
+        });
+      });
+
+      // Tap store pin to open clean bottom detail sheet
+      map.on("click", "unclustered-point", (e) => {
+        if (state.pickMode) return;
+        const feat = e.features && e.features[0];
+        if (!feat) return;
+        const id = feat.properties.id;
+        const place = getAllPlaces().find((p) => p.id === id);
+        if (place) openPlaceCard(place);
+      });
+
+      map.on("click", "unclustered-label", (e) => {
+        if (state.pickMode) return;
+        const feat = e.features && e.features[0];
+        if (!feat) return;
+        const place = getAllPlaces().find((p) => p.id === feat.properties.id);
+        if (place) openPlaceCard(place);
+      });
+
+      ["clusters", "unclustered-point", "unclustered-label"].forEach((layer) => {
+        map.on("mouseenter", layer, () => {
+          if (!state.pickMode) map.getCanvas().style.cursor = "pointer";
+        });
+        map.on("mouseleave", layer, () => {
+          if (!state.pickMode) map.getCanvas().style.cursor = "";
+        });
+      });
+
+      map.on("click", (e) => {
+        if (state.pickMode) {
+          el.spLat.value = e.lngLat.lat.toFixed(6);
+          el.spLon.value = e.lngLat.lng.toFixed(6);
+          setPickMode(false);
+          openDrawer("tools");
+          el.singlePinForm.classList.remove("hidden");
+          el.spName.focus();
+          return;
         }
-      }
-    } catch {
-      // Fall back to generic label
-    }
-    return "My Location";
+        const hit = map.queryRenderedFeatures(e.point, {
+          layers: ["clusters", "unclustered-point", "unclustered-label"],
+        });
+        if (!hit.length) closePlaceCard();
+      });
+
+      // Auto-scan whatever the user is looking at when panning/zooming!
+      map.on("moveend", () => {
+        clearTimeout(state.moveTimer);
+        state.moveTimer = setTimeout(() => maybeScanViewport(false), 420);
+      });
+
+      renderAll();
+      startInitialLocate();
+    });
   }
 
-  async function detectIpLocationUk() {
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 3500);
-      const res = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl.signal });
-      clearTimeout(t);
-      if (!res.ok) return null;
-      const g = await res.json();
-      const lat = Number(g.latitude);
-      const lon = Number(g.longitude);
-      if (Number.isFinite(lat) && Number.isFinite(lon) && isInsideUk(lat, lon)) {
-        return { lat, lon, label: g.city || g.region || "Near You" };
-      }
-    } catch {
-      // Ignore IP lookup failure
-    }
-    return null;
+  function placeGpsMarker(lat, lon) {
+    if (gpsMarker) gpsMarker.remove();
+    const dot = document.createElement("div");
+    dot.className = "gps-dot";
+    gpsMarker = new maplibregl.Marker({ element: dot }).setLngLat([lon, lat]).addTo(map);
   }
 
-  function requestBrowserGps(timeoutMs = 7000) {
+  function requestGps(timeoutMs = 6000) {
     return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) {
-        reject(new Error("Geolocation unavailable"));
-        return;
-      }
+      if (!navigator.geolocation) return reject(new Error("No GPS"));
       navigator.geolocation.getCurrentPosition(
-        (pos) =>
-          resolve({
-            lat: pos.coords.latitude,
-            lon: pos.coords.longitude,
-          }),
+        (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
         (err) => reject(err),
         { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 }
       );
     });
   }
 
-  async function resolveUkLocation(rawQuery) {
-    const query = rawQuery.trim();
-    if (!query) throw new Error("Enter a UK postcode or town.");
+  async function detectUkIp() {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3200);
+      const r = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) return null;
+      const g = await r.json();
+      const lat = Number(g.latitude);
+      const lon = Number(g.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lon) && isInsideUk(lat, lon)) {
+        return { lat, lon, label: g.city || "Near You" };
+      }
+    } catch {}
+    return null;
+  }
 
-    const preset = UK_CITY_PRESETS[query.toLowerCase()];
+  let gpsWatchId = null;
+
+  function startLiveGpsWatch() {
+    if (!navigator.geolocation || gpsWatchId !== null) return;
+    gpsWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const gps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        state.userGps = gps;
+        placeGpsMarker(gps.lat, gps.lon);
+      },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+    );
+  }
+
+  async function startInitialLocate() {
+    setStatus("loading", "Finding your location...");
+    try {
+      const gps = await requestGps(5500);
+      state.userGps = gps;
+      placeGpsMarker(gps.lat, gps.lon);
+      startLiveGpsWatch();
+      saveStorage(LAST_LOC_KEY, { lat: gps.lat, lon: gps.lon });
+      map.jumpTo({ center: [gps.lon, gps.lat], zoom: 14.2 });
+      maybeScanViewport(true);
+      return;
+    } catch {}
+
+    const saved = loadStorage(LAST_LOC_KEY, null);
+    if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) {
+      map.jumpTo({ center: [saved.lon, saved.lat], zoom: 14 });
+      maybeScanViewport(true);
+      return;
+    }
+
+    const ip = await detectUkIp();
+    if (ip) {
+      map.jumpTo({ center: [ip.lon, ip.lat], zoom: 13.8 });
+      maybeScanViewport(true);
+      return;
+    }
+
+    setStatus("warn", "Tap the GPS button or search a UK postcode");
+  }
+
+  async function locateMeNow() {
+    setStatus("loading", "Locating you...");
+    try {
+      const gps = await requestGps(9000);
+      state.userGps = gps;
+      placeGpsMarker(gps.lat, gps.lon);
+      startLiveGpsWatch();
+      saveStorage(LAST_LOC_KEY, { lat: gps.lat, lon: gps.lon });
+      map.flyTo({ center: [gps.lon, gps.lat], zoom: 14.5, duration: 750 });
+    } catch {
+      setStatus("error", "Location blocked — search a postcode or pan the map");
+    }
+  }
+
+  async function resolveUkPlace(query) {
+    const q = query.trim();
+    const preset = UK_CITY_PRESETS[q.toLowerCase()];
     if (preset) return preset;
 
-    const cleaned = query.replace(/\s+/g, "");
+    const cleaned = q.replace(/\s+/g, "");
     if (/^[a-z]{1,2}\d[a-z\d]?\d[a-z]{2}$/i.test(cleaned)) {
-      const res = await fetch(
-        `https://api.postcodes.io/postcodes/${encodeURIComponent(cleaned)}`
-      );
-      if (res.ok) {
-        const json = await res.json();
-        if (json.result) {
-          return {
-            lat: json.result.latitude,
-            lon: json.result.longitude,
-            label: json.result.postcode,
-          };
-        }
+      const r = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(cleaned)}`);
+      if (r.ok) {
+        const j = await r.json();
+        if (j.result) return { lat: j.result.latitude, lon: j.result.longitude, label: j.result.postcode };
       }
     }
-
     if (/^[a-z]{1,2}\d[a-z\d]?$/i.test(cleaned)) {
-      const res = await fetch(
-        `https://api.postcodes.io/outcodes/${encodeURIComponent(cleaned)}`
-      );
-      if (res.ok) {
-        const json = await res.json();
-        if (json.result) {
-          return {
-            lat: json.result.latitude,
-            lon: json.result.longitude,
-            label: json.result.outcode,
-          };
-        }
+      const r = await fetch(`https://api.postcodes.io/outcodes/${encodeURIComponent(cleaned)}`);
+      if (r.ok) {
+        const j = await r.json();
+        if (j.result) return { lat: j.result.latitude, lon: j.result.longitude, label: j.result.outcode };
       }
     }
 
-    const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=gb&limit=1&q=${encodeURIComponent(
-      query
-    )}`;
-    const nomRes = await fetch(nomUrl, { headers: { Accept: "application/json" } });
-    if (nomRes.ok) {
-      const hits = await nomRes.json();
-      if (hits && hits.length > 0) {
-        return {
-          lat: Number(hits[0].lat),
-          lon: Number(hits[0].lon),
-          label: hits[0].display_name.split(",")[0],
-        };
+    const nom = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&countrycodes=gb&limit=1&q=${encodeURIComponent(q)}`,
+      { headers: { Accept: "application/json" } }
+    );
+    if (nom.ok) {
+      const hits = await nom.json();
+      if (hits && hits.length) {
+        return { lat: Number(hits[0].lat), lon: Number(hits[0].lon), label: hits[0].display_name.split(",")[0] };
       }
     }
-
-    throw new Error(`Could not find UK location "${query}". Try a postcode like M1 1AE.`);
+    return null;
   }
 
-  function buildOverpassQuery(lat, lon, radiusMeters) {
-    const combinedPattern = state.brands.map((b) => `(${b.osmRegex})`).join("|");
-    return `[out:json][timeout:25];
-(
-  node(around:${Math.round(radiusMeters)},${lat.toFixed(5)},${lon.toFixed(5)})["name"~"${combinedPattern}",i];
-  way(around:${Math.round(radiusMeters)},${lat.toFixed(5)},${lon.toFixed(5)})["name"~"${combinedPattern}",i];
-  node(around:${Math.round(radiusMeters)},${lat.toFixed(5)},${lon.toFixed(5)})["brand"~"${combinedPattern}",i];
-  way(around:${Math.round(radiusMeters)},${lat.toFixed(5)},${lon.toFixed(5)})["brand"~"${combinedPattern}",i];
-);
-out center tags;`;
-  }
-
-  function isLikelyBusinessPoi(tags) {
+  function isLikelyPoi(tags) {
     if (!tags) return false;
-    if (tags.highway || tags.public_transport || tags.railway || tags.route || tags.waterway) {
-      return false;
-    }
+    if (tags.highway || tags.public_transport || tags.railway || tags.route || tags.waterway) return false;
     return Boolean(
       tags.shop ||
         tags.amenity ||
@@ -464,37 +514,37 @@ out center tags;`;
     );
   }
 
-  function formatOsmAddress(tags) {
+  function formatAddr(tags) {
     if (!tags) return "";
-    const parts = [
+    return [
       [tags["addr:housenumber"], tags["addr:street"]].filter(Boolean).join(" "),
       tags["addr:suburb"] || tags["addr:city"] || tags["addr:town"],
       tags["addr:postcode"],
-    ].filter(Boolean);
-    return parts.join(", ");
+    ]
+      .filter(Boolean)
+      .join(", ");
   }
 
   function matchBrand(tags) {
     const candidates = [tags.brand, tags.name, tags.operator].filter(Boolean);
-    for (const candidate of candidates) {
-      for (const brand of state.compiledBrands) {
-        if (brand.regex.test(candidate.trim())) {
-          return brand;
-        }
+    for (const c of candidates) {
+      const trimmed = c.trim();
+      for (const b of state.compiledBrands) {
+        if (b.regex.test(trimmed)) return b;
       }
     }
     return null;
   }
 
-  function processOverpassElements(elements, centerLat, centerLon) {
+  function processElements(elements) {
+    const ref = state.userGps || { lat: map.getCenter().lat, lon: map.getCenter().lng };
     const matched = [];
     for (const item of elements || []) {
       const tags = item.tags || {};
-      if (!isLikelyBusinessPoi(tags)) continue;
+      if (!isLikelyPoi(tags)) continue;
       const lat = item.lat != null ? item.lat : item.center && item.center.lat;
       const lon = item.lon != null ? item.lon : item.center && item.center.lon;
       if (lat == null || lon == null) continue;
-
       const brand = matchBrand(tags);
       if (!brand) continue;
 
@@ -505,9 +555,7 @@ out center tags;`;
           ? osmName
           : `${osmName} (${brand.name})`;
 
-      const address = formatOsmAddress(tags);
-      const distKm = haversineKm(centerLat, centerLon, lat, lon);
-
+      const address = formatAddr(tags);
       matched.push({
         id: `osm-${item.type}-${item.id}`,
         brandId: brand.id,
@@ -523,54 +571,108 @@ out center tags;`;
         lon,
         address,
         openingHours: tags.opening_hours || "",
-        distanceKm: distKm,
-        source: "openstreetmap",
-        richness: (address ? 2 : 0) + (tags.opening_hours ? 1 : 0) + (tags.website ? 1 : 0),
+        distanceKm: haversineKm(ref.lat, ref.lon, lat, lon),
+        richness: (address ? 2 : 0) + (tags.opening_hours ? 1 : 0),
       });
     }
 
     matched.sort((a, b) => b.richness - a.richness || a.distanceKm - b.distanceKm);
     const deduped = [];
-    for (const place of matched) {
-      const duplicate = deduped.some(
-        (existing) =>
-          existing.brandId === place.brandId &&
-          haversineKm(existing.lat, existing.lon, place.lat, place.lon) < 0.065
-      );
-      if (!duplicate) deduped.push(place);
+    for (const p of matched) {
+      if (
+        !deduped.some(
+          (ex) => ex.brandId === p.brandId && haversineKm(ex.lat, ex.lon, p.lat, p.lon) < 0.065
+        )
+      ) {
+        deduped.push(p);
+      }
     }
-
     deduped.sort((a, b) => a.distanceKm - b.distanceKm);
     return deduped;
   }
 
-  async function fetchOverpassWithFailover(query, signal) {
-    let lastError = null;
+  function boundsCoveredBy(inner, outer) {
+    if (!outer) return false;
+    return (
+      inner.s >= outer.s &&
+      inner.w >= outer.w &&
+      inner.n <= outer.n &&
+      inner.e <= outer.e
+    );
+  }
+
+  async function maybeScanViewport(force) {
+    if (!state.mapReady) return;
+    const zoom = map.getZoom();
+    const b = map.getBounds();
+    const cur = { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() };
+    const spanKm = haversineKm(cur.s, cur.w, cur.n, cur.e);
+
+    if (zoom < MIN_SCAN_ZOOM || spanKm > 18) {
+      setStatus("warn", "Zoom in to see deals here");
+      return;
+    }
+
+    // Save last viewed centre so reopening returns right where you were looking
+    const c = map.getCenter();
+    saveStorage(LAST_LOC_KEY, { lat: c.lat, lon: c.lng });
+
+    if (!force && boundsCoveredBy(cur, state.fetchedBounds)) {
+      renderAll();
+      return;
+    }
+
+    // Pad viewport by 22% so tiny pans don't trigger constant reloads
+    const latPad = (cur.n - cur.s) * 0.22;
+    const lonPad = (cur.e - cur.w) * 0.22;
+    const fetchBox = {
+      s: cur.s - latPad,
+      w: cur.w - lonPad,
+      n: cur.n + latPad,
+      e: cur.e + lonPad,
+    };
+
+    if (state.abortController) state.abortController.abort();
+    state.abortController = new AbortController();
+
+    setStatus("loading", "Finding deals here...");
+    const pat = state.brands.map((br) => `(${br.osmRegex})`).join("|");
+    const bboxStr = `${fetchBox.s.toFixed(5)},${fetchBox.w.toFixed(5)},${fetchBox.n.toFixed(5)},${fetchBox.e.toFixed(5)}`;
+    const query = `[out:json][timeout:25];
+(
+  node(${bboxStr})["name"~"${pat}",i];
+  way(${bboxStr})["name"~"${pat}",i];
+  node(${bboxStr})["brand"~"${pat}",i];
+  way(${bboxStr})["brand"~"${pat}",i];
+);
+out center tags;`;
+
     for (let i = 0; i < OVERPASS_MIRRORS.length; i++) {
-      const endpoint = OVERPASS_MIRRORS[i];
-      setStatus("loading", `Scanning UK BLC stores nearby...`);
       try {
-        const body = new URLSearchParams({ data: query });
-        const res = await fetch(endpoint, {
+        const res = await fetch(OVERPASS_MIRRORS[i], {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body,
-          signal,
+          body: new URLSearchParams({ data: query }),
+          signal: state.abortController.signal,
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        if (!text.trim().startsWith("{")) throw new Error("Overpass server busy");
-        return JSON.parse(text);
+        if (!text.trim().startsWith("{")) throw new Error("Busy");
+        const json = JSON.parse(text);
+        state.osmPlaces = processElements(json.elements);
+        state.fetchedBounds = fetchBox;
+        renderAll();
+        return;
       } catch (err) {
-        if (err.name === "AbortError") throw err;
-        lastError = err;
+        if (err.name === "AbortError") return;
       }
     }
-    throw lastError || new Error("All OpenStreetMap mirrors failed.");
+    setStatus("error", "Map data busy — pan slightly to retry");
   }
 
   function getAllPlaces() {
-    const customMapped = state.customPins.map((pin) => ({
+    const ref = state.userGps || (map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : { lat: 53, lon: -2 });
+    const customs = state.customPins.map((pin) => ({
       ...pin,
       category: "custom",
       subcategory: "Local Independent",
@@ -578,326 +680,168 @@ out center tags;`;
       brandName: pin.name,
       displayName: pin.name,
       blcUrl: "https://www.bluelightcard.co.uk/en/local-offers",
-      distanceKm: haversineKm(state.center.lat, state.center.lon, pin.lat, pin.lon),
-      source: "custom",
+      distanceKm: haversineKm(ref.lat, ref.lon, pin.lat, pin.lon),
     }));
-    return [...state.osmPlaces, ...customMapped];
+    return [...state.osmPlaces, ...customs];
   }
 
   function getVisiblePlaces() {
-    const q = state.searchText.trim().toLowerCase();
+    const q = state.brandFilter.trim().toLowerCase();
+    const b = state.mapReady ? map.getBounds() : null;
     return getAllPlaces().filter((p) => {
       if (!state.activeCategories.has(p.category)) return false;
-      if (state.redemptionFilter !== "all" && p.redemption !== state.redemptionFilter) {
-        return false;
-      }
-      if (q) {
-        const hay = `${p.displayName} ${p.brandName} ${p.offer} ${p.address} ${p.subcategory}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (state.redemptionFilter !== "all" && p.redemption !== state.redemptionFilter) return false;
+      if (q && !`${p.displayName} ${p.brandName} ${p.offer} ${p.address}`.toLowerCase().includes(q)) return false;
+      if (b && !b.contains([p.lon, p.lat])) return false;
       return true;
     });
   }
 
-  function renderCategoryPillsInto(container, counts) {
-    if (!container) return;
-    container.innerHTML = Object.entries(state.categories)
-      .map(([key, meta]) => {
-        const active = state.activeCategories.has(key);
-        return `<button type="button" class="cat-pill ${active ? "" : "off"}" data-cat="${escapeHtml(
-          key
-        )}" aria-pressed="${active}">
-          <span class="swatch" style="background:${escapeHtml(meta.color)}"></span>
-          <span>${escapeHtml(meta.shortLabel || meta.label)}</span>
-          <span class="cat-count">${counts[key] || 0}</span>
+  function getFilteredMapPlaces() {
+    const q = state.brandFilter.trim().toLowerCase();
+    return getAllPlaces().filter((p) => {
+      if (!state.activeCategories.has(p.category)) return false;
+      if (state.redemptionFilter !== "all" && p.redemption !== state.redemptionFilter) return false;
+      if (q && !`${p.displayName} ${p.brandName} ${p.offer} ${p.address}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function updateMapGeoJson() {
+    if (!state.mapReady || !map.getSource("blc-places")) return;
+    const items = getFilteredMapPlaces();
+    map.getSource("blc-places").setData({
+      type: "FeatureCollection",
+      features: items.map((p) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+        properties: {
+          id: p.id,
+          displayName: p.displayName,
+          category: p.category,
+          color: (state.categories[p.category] || {}).color || "#1D4ED8",
+        },
+      })),
+    });
+  }
+
+  function renderCategoryChips() {
+    el.categoryChips.innerHTML = Object.entries(state.categories)
+      .filter(([k]) => k !== "custom" || state.customPins.length > 0)
+      .map(([k, meta]) => {
+        const on = state.activeCategories.has(k);
+        return `<button type="button" class="chip ${on ? "" : "off"}" data-cat="${esc(k)}">
+          <span class="dot" style="background:${esc(meta.color)}"></span>
+          <span>${esc(meta.shortLabel || meta.label)}</span>
         </button>`;
       })
       .join("");
 
-    container.querySelectorAll(".cat-pill").forEach((btn) => {
+    el.categoryChips.querySelectorAll(".chip").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const key = btn.dataset.cat;
-        if (state.activeCategories.has(key)) state.activeCategories.delete(key);
-        else state.activeCategories.add(key);
+        const k = btn.dataset.cat;
+        if (state.activeCategories.has(k)) state.activeCategories.delete(k);
+        else state.activeCategories.add(k);
         renderAll();
       });
     });
   }
 
-  function renderCategoryPills() {
-    const all = getAllPlaces();
-    const counts = {};
-    for (const key of Object.keys(state.categories)) counts[key] = 0;
-    for (const p of all) counts[p.category] = (counts[p.category] || 0) + 1;
-    renderCategoryPillsInto(el.categoryFilters, counts);
-    renderCategoryPillsInto(el.mobileCatStrip, counts);
+  function openPlaceCard(p) {
+    state.selectedPlace = p;
+    const cat = state.categories[p.category] || { shortLabel: p.category, color: "#1D4ED8" };
+    const redLabel = window.BlcExporter.REDEMPTION_LABELS[p.redemption] || p.redemption || "";
+    el.cardCat.textContent = cat.shortLabel || cat.label;
+    el.cardCat.style.background = cat.color;
+    el.cardDist.textContent = formatMiles(p.distanceKm);
+    el.cardName.textContent = p.displayName;
+    el.cardOffer.textContent = p.offer;
+    el.cardMeta.textContent = [redLabel, p.address, p.openingHours].filter(Boolean).join(" · ");
+    el.cardGmaps.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${p.displayName} ${p.lat.toFixed(6)},${p.lon.toFixed(6)}`
+    )}`;
+    el.cardBlc.href = p.blcUrl || "https://www.bluelightcard.co.uk/en/our-brands";
+    el.placeCard.classList.remove("hidden");
+    el.bottomDock.classList.add("hidden");
   }
 
-  function buildPopupHtml(p) {
-    const cat = state.categories[p.category] || { label: p.category, color: "#1D4ED8" };
-    const redLabel =
-      window.BlcExporter.REDEMPTION_LABELS[p.redemption] || p.redemption || "";
-    const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(
-      6
-    )},${p.lon.toFixed(6)}`;
-    return `<div class="popup-body">
-      <span class="popup-cat" style="background:${escapeHtml(cat.color)}">${escapeHtml(
-      cat.shortLabel || cat.label
-    )}</span>
-      <h3 class="popup-title">${escapeHtml(p.displayName)}</h3>
-      <p class="popup-offer">${escapeHtml(p.offer)}</p>
-      <p class="popup-addr">
-        <strong>How to use:</strong> ${escapeHtml(redLabel)} · ${formatMiles(p.distanceKm)}
-        ${p.address ? `<br />${escapeHtml(p.address)}` : ""}
-        ${p.openingHours ? `<br />Hours: ${escapeHtml(p.openingHours)}` : ""}
-      </p>
-      <div class="popup-links">
-        <a class="popup-btn secondary" href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer">Directions</a>
-        ${
-          p.blcUrl
-            ? `<a class="popup-btn primary" href="${escapeHtml(
-                p.blcUrl
-              )}" target="_blank" rel="noopener noreferrer">Open in BLC &rarr;</a>`
-            : ""
-        }
-      </div>
-    </div>`;
+  function closePlaceCard() {
+    state.selectedPlace = null;
+    el.placeCard.classList.add("hidden");
+    el.bottomDock.classList.remove("hidden");
   }
 
-  function renderMapMarkers(visible) {
-    markersCluster.clearLayers();
-    markerById.clear();
+  function renderNearbyDrawer(inView) {
+    el.dockCount.textContent = String(inView.length);
+    el.dtabNearbyCount.textContent = String(inView.length);
+    el.exportPinCount.textContent = String(inView.length);
 
-    if (radiusCircle) radiusCircle.remove();
-    if (userGpsMarker) userGpsMarker.remove();
-
-    radiusCircle = L.circle([state.center.lat, state.center.lon], {
-      radius: state.radiusMiles * MI_TO_KM * 1000,
-      color: "#134074",
-      weight: 1.5,
-      dashArray: "6 5",
-      fillColor: "#2563eb",
-      fillOpacity: 0.05,
-    }).addTo(map);
-
-    if (state.userGps) {
-      userGpsMarker = L.marker([state.userGps.lat, state.userGps.lon], {
-        icon: L.divIcon({
-          className: "",
-          html: '<div class="user-gps-dot"></div>',
-          iconSize: [16, 16],
-          iconAnchor: [8, 8],
-        }),
-        zIndexOffset: 1000,
-      })
-        .bindTooltip("You are here", { direction: "top" })
-        .addTo(map);
+    if (state.mapReady && map.getZoom() >= MIN_SCAN_ZOOM) {
+      setStatus("ok", `${inView.length} BLC deal${inView.length === 1 ? "" : "s"} in view`);
     }
 
-    const markers = [];
-    for (const p of visible) {
-      const cat = state.categories[p.category] || { color: "#1D4ED8" };
-      const initial = (p.brandName || p.name || "?").charAt(0).toUpperCase();
-      const icon = L.divIcon({
-        className: "",
-        html: `<div class="blc-marker-pin" style="background:${escapeHtml(
-          cat.color
-        )}">${escapeHtml(initial)}</div>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
-        popupAnchor: [0, -13],
-      });
-
-      const marker = L.marker([p.lat, p.lon], { icon }).bindPopup(
-        buildPopupHtml(p),
-        { maxWidth: 280 }
-      );
-      markerById.set(p.id, marker);
-      markers.push(marker);
-    }
-
-    if (typeof markersCluster.addLayers === "function") {
-      markersCluster.addLayers(markers);
-    } else {
-      markers.forEach((m) => m.addTo(markersCluster));
-    }
-  }
-
-  function renderPlacesList(visible) {
-    el.badgePlaces.textContent = String(visible.length);
-    el.badgeCustom.textContent = String(state.customPins.length);
-    if (el.peekSummary) {
-      el.peekSummary.textContent = `${visible.length} BLC deals near ${state.center.label}`;
-    }
-
-    if (!visible.length) {
-      el.placesList.innerHTML = `<div class="empty-state">
-        <p class="empty-title">No matching BLC branches</p>
-        <p class="empty-copy">Try increasing the radius slider, enabling more categories, or panning to a town centre and tapping "Search this area".</p>
-      </div>`;
+    if (!inView.length) {
+      el.nearbyList.innerHTML = `<div class="empty-box">No deals in this view.<br />Pan to a high street, zoom out slightly, or clear filters.</div>`;
       return;
     }
 
-    const fragment = document.createDocumentFragment();
-    visible.slice(0, 350).forEach((p) => {
-      const cat = state.categories[p.category] || { color: "#1D4ED8", shortLabel: p.category };
-      const redLabel =
-        window.BlcExporter.REDEMPTION_LABELS[p.redemption] || p.redemption || "";
+    const frag = document.createDocumentFragment();
+    inView.slice(0, 200).forEach((p) => {
+      const cat = state.categories[p.category] || { color: "#1D4ED8" };
       const card = document.createElement("article");
-      card.className = "place-card";
+      card.className = "list-card";
       card.innerHTML = `
-        <div class="place-top">
-          <div class="place-name-wrap">
-            <span class="place-dot" style="background:${escapeHtml(cat.color)}"></span>
-            <h3 class="place-name">${escapeHtml(p.displayName)}</h3>
+        <div class="list-card-top">
+          <div class="list-card-name">
+            <span class="dot" style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${esc(cat.color)}"></span>
+            <span>${esc(p.displayName)}</span>
           </div>
-          <span class="place-dist">${formatMiles(p.distanceKm)}</span>
+          <span class="dist-label">${formatMiles(p.distanceKm)}</span>
         </div>
-        <p class="place-offer">${escapeHtml(p.offer)}</p>
-        <div class="place-meta">
-          <span class="redemption-tag">${escapeHtml(redLabel)}</span>
-          <span>${escapeHtml(p.address || p.subcategory || "")}</span>
+        <p class="list-card-offer">${esc(p.offer)}</p>
+        <div class="list-card-sub">
+          <span class="mini-pill">${esc(window.BlcExporter.REDEMPTION_LABELS[p.redemption] || "")}</span>
+          <span>${esc(p.address || p.subcategory || "")}</span>
         </div>
       `;
       card.addEventListener("click", () => {
-        if (window.innerWidth <= 860) {
-          el.sidebar.classList.add("collapsed");
-          updatePeekToggleText();
-        }
-        const marker = markerById.get(p.id);
-        if (marker && typeof markersCluster.zoomToShowLayer === "function") {
-          markersCluster.zoomToShowLayer(marker, () => {
-            map.setView([p.lat, p.lon], Math.max(map.getZoom(), 16));
-            marker.openPopup();
-          });
-        } else {
-          map.flyTo([p.lat, p.lon], Math.max(map.getZoom(), 16), { duration: 0.45 });
-          if (marker) marker.openPopup();
-        }
+        closeDrawer();
+        map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 16), duration: 600 });
+        openPlaceCard(p);
       });
-      fragment.appendChild(card);
+      frag.appendChild(card);
     });
-
-    el.placesList.innerHTML = "";
-    el.placesList.appendChild(fragment);
+    el.nearbyList.innerHTML = "";
+    el.nearbyList.appendChild(frag);
   }
 
-  function renderCustomPinsList() {
-    if (!state.customPins.length) {
-      el.customPinsList.innerHTML = `<p class="empty-copy" style="padding:6px 0;">No local pins saved yet.</p>`;
-      return;
-    }
-
-    el.customPinsList.innerHTML = state.customPins
-      .map(
-        (pin) => `<div class="place-card" data-pin-id="${escapeHtml(pin.id)}">
-          <div class="place-top">
-            <div class="place-name-wrap">
-              <span class="place-dot" style="background:#BE185D"></span>
-              <h3 class="place-name">${escapeHtml(pin.name)}</h3>
-            </div>
-            <button type="button" class="delete-pin-btn" data-delete-id="${escapeHtml(
-              pin.id
-            )}">Remove</button>
-          </div>
-          <p class="place-offer">${escapeHtml(pin.offer)}</p>
-          <div class="place-meta">
-            <span>${escapeHtml(pin.address || `${pin.lat.toFixed(4)}, ${pin.lon.toFixed(4)}`)}</span>
-          </div>
-        </div>`
-      )
-      .join("");
-
-    el.customPinsList.querySelectorAll(".delete-pin-btn").forEach((btn) => {
-      btn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        state.customPins = state.customPins.filter((p) => p.id !== btn.dataset.deleteId);
-        saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
-        renderAll();
-      });
-    });
-
-    el.customPinsList.querySelectorAll(".place-card").forEach((card) => {
-      card.addEventListener("click", () => {
-        const pin = state.customPins.find((p) => p.id === card.dataset.pinId);
-        if (!pin) return;
-        if (window.innerWidth <= 860) {
-          el.sidebar.classList.add("collapsed");
-          updatePeekToggleText();
-        }
-        map.flyTo([pin.lat, pin.lon], 16, { duration: 0.45 });
-        const marker = markerById.get(pin.id);
-        if (marker) marker.openPopup();
-      });
-    });
-  }
-
-  function renderExportSummary(visible) {
-    el.exportCount.textContent = String(visible.length);
-    el.exportLayers.textContent = String(new Set(visible.map((p) => p.category)).size);
-    const disabled = visible.length === 0;
-    el.exportKmlBtn.disabled = disabled;
-    el.exportGeojsonBtn.disabled = disabled;
-    el.exportCsvBtn.disabled = disabled;
-    if (el.quickExportKml) el.quickExportKml.disabled = disabled;
-  }
-
-  function switchToTab(target) {
-    el.tabBtns.forEach((b) => {
-      const isTarget = b.dataset.tab === target;
-      b.classList.toggle("active", isTarget);
-      b.setAttribute("aria-selected", String(isTarget));
-    });
-    el.tabPanels.forEach((panel) => {
-      panel.classList.toggle("active", panel.id === `panel-${target}`);
-    });
-  }
-
-  function renderDigitalCatalog() {
-    if (!el.digitalList) return;
-
-    // Count nearby physical branches per brandId so users see live nearby counts right in the directory
+  function renderDigitalDrawer() {
     const nearbyCounts = new Map();
-    for (const p of state.osmPlaces) {
+    for (const p of getVisiblePlaces()) {
       nearbyCounts.set(p.brandId, (nearbyCounts.get(p.brandId) || 0) + 1);
     }
 
-    if (el.digitalCatPills) {
-      const entries = [
-        ["all", { label: "All categories", color: "#0b2545" }],
-        ...Object.entries(state.digitalCategories),
-      ];
-      el.digitalCatPills.innerHTML = entries
-        .map(([k, meta]) => {
-          const active = state.digitalCategory === k;
-          return `<button type="button" class="cat-pill ${active ? "" : "off"}" data-dcat="${escapeHtml(
-            k
-          )}"><span class="swatch" style="background:${escapeHtml(meta.color)}"></span><span>${escapeHtml(
-            meta.label
-          )}</span></button>`;
-        })
-        .join("");
-      el.digitalCatPills.querySelectorAll(".cat-pill").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.digitalCategory = btn.dataset.dcat;
-          renderDigitalCatalog();
-        });
+    const catEntries = [["all", { label: "All", color: "#0b2545" }], ...Object.entries(state.digitalCategories)];
+    el.digitalCats.innerHTML = catEntries
+      .map(([k, m]) => `<button type="button" class="seg-btn ${state.digitalCategory === k ? "active" : ""}" data-dc="${esc(k)}">${esc(m.label)}</button>`)
+      .join("");
+    el.digitalCats.querySelectorAll(".seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.digitalCategory = b.dataset.dc;
+        renderDigitalDrawer();
       });
-    }
+    });
 
     const q = state.digitalSearch.trim().toLowerCase();
     const filtered = state.allBrands.filter((b) => {
       if (state.digitalMode === "digital" && b.mode !== "digital") return false;
       if (state.digitalMode === "physical" && b.mode === "digital") return false;
       if (state.digitalMode === "favs" && !state.favBrandIds.has(b.id)) return false;
-      if (state.digitalCategory !== "all" && b.digitalCategory !== state.digitalCategory) {
-        return false;
-      }
+      if (state.digitalCategory !== "all" && b.digitalCategory !== state.digitalCategory) return false;
       if (q && !`${b.name} ${b.offer}`.toLowerCase().includes(q)) return false;
       return true;
     });
 
-    // Sort favourites first, then brands with nearby physical stores, then A-Z
     filtered.sort((a, b) => {
       const fa = state.favBrandIds.has(a.id) ? 0 : 1;
       const fb = state.favBrandIds.has(b.id) ? 0 : 1;
@@ -908,473 +852,317 @@ out center tags;`;
       return a.name.localeCompare(b.name);
     });
 
-    if (el.badgeDigital) {
-      el.badgeDigital.textContent = String(filtered.length);
-    }
+    el.dtabDigitalCount.textContent = String(filtered.length);
 
     if (!filtered.length) {
-      el.digitalList.innerHTML = `<div class="empty-state">
-        <p class="empty-title">No matching Blue Light Card brands</p>
-        <p class="empty-copy">Try clearing your search or switching back to "All".</p>
-      </div>`;
+      el.digitalList.innerHTML = `<div class="empty-box">No matching brands found.</div>`;
       return;
     }
 
     const frag = document.createDocumentFragment();
-    filtered.slice(0, 220).forEach((b) => {
-      const catMeta = state.digitalCategories[b.digitalCategory] || {
-        label: "Blue Light Card",
-        color: "#1D4ED8",
-      };
+    filtered.slice(0, 200).forEach((b) => {
+      const near = nearbyCounts.get(b.id) || 0;
       const isFav = state.favBrandIds.has(b.id);
-      const nearCount = nearbyCounts.get(b.id) || 0;
-      const badgeLabel =
-        b.mode === "digital"
-          ? "Online"
-          : nearCount > 0
-          ? `In-store (${nearCount} nearby)`
-          : "In-store & Online";
-
       const card = document.createElement("article");
-      card.className = "place-card";
+      card.className = "list-card";
       card.style.cursor = "default";
       card.innerHTML = `
-        <div class="place-top">
-          <div class="place-name-wrap">
-            <span class="place-dot" style="background:${escapeHtml(catMeta.color)}"></span>
-            <h3 class="place-name">${escapeHtml(b.name)}</h3>
-          </div>
+        <div class="list-card-top">
+          <div class="list-card-name"><span>${esc(b.name)}</span></div>
           <div style="display:flex;align-items:center;gap:6px;">
-            <span class="mode-badge ${b.mode === "digital" ? "digital" : ""}">${escapeHtml(
-        badgeLabel
-      )}</span>
-            <button type="button" class="fav-btn ${isFav ? "saved" : ""}" data-fav-id="${escapeHtml(
-        b.id
-      )}" title="Save favourite" aria-label="Save ${escapeHtml(b.name)}">&#9733;</button>
+            <span class="mini-pill ${b.mode === "digital" ? "online" : ""}">${b.mode === "digital" ? "Online" : near ? `${near} in view` : "In-store"}</span>
+            <button type="button" class="fav-star ${isFav ? "on" : ""}" aria-label="Save favourite">&#9733;</button>
           </div>
         </div>
-        <p class="place-offer">${escapeHtml(b.offer)}</p>
-        <div class="digital-actions">
-          <a class="mini-btn primary" href="${escapeHtml(
-            b.blcUrl || "https://www.bluelightcard.co.uk/en/our-brands"
-          )}" target="_blank" rel="noopener noreferrer">Open in BLC &rarr;</a>
-          ${
-            nearCount > 0
-              ? `<button type="button" class="mini-btn show-on-map-btn" data-brand-name="${escapeHtml(
-                  b.name
-                )}">Show ${nearCount} on map</button>`
-              : ""
-          }
+        <p class="list-card-offer">${esc(b.offer)}</p>
+        <div class="list-card-actions">
+          <a class="action-btn primary" style="padding:7px 11px;font-size:12px;" href="${esc(b.blcUrl || "https://www.bluelightcard.co.uk/en/our-brands")}" target="_blank" rel="noopener noreferrer">Open Blue Light Card &rarr;</a>
+          ${near ? `<button type="button" class="action-btn secondary show-map-btn" style="padding:7px 11px;font-size:12px;">Show on map</button>` : ""}
         </div>
       `;
 
-      const favBtn = card.querySelector(".fav-btn");
-      favBtn.addEventListener("click", () => {
+      card.querySelector(".fav-star").addEventListener("click", () => {
         if (state.favBrandIds.has(b.id)) state.favBrandIds.delete(b.id);
         else state.favBrandIds.add(b.id);
-        saveJsonStorage(FAV_BRANDS_KEY, [...state.favBrandIds]);
-        renderDigitalCatalog();
+        saveStorage(FAV_BRANDS_KEY, [...state.favBrandIds]);
+        renderDigitalDrawer();
       });
 
-      const showBtn = card.querySelector(".show-on-map-btn");
+      const showBtn = card.querySelector(".show-map-btn");
       if (showBtn) {
         showBtn.addEventListener("click", () => {
-          state.searchText = b.name;
-          el.placeSearch.value = b.name;
-          state.activeCategories = new Set(Object.keys(state.categories));
-          switchToTab("places");
+          state.brandFilter = b.name;
+          el.searchInput.value = b.name;
+          el.nearbyFilter.value = b.name;
+          el.clearSearchBtn.classList.remove("hidden");
+          closeDrawer();
           renderAll();
-          if (window.innerWidth <= 860) {
-            el.sidebar.classList.add("collapsed");
-            updatePeekToggleText();
-          }
         });
       }
-
       frag.appendChild(card);
     });
-
     el.digitalList.innerHTML = "";
     el.digitalList.appendChild(frag);
   }
 
+  function renderSavedLocals() {
+    if (!state.customPins.length) {
+      el.savedLocalList.innerHTML = "";
+      return;
+    }
+    el.savedLocalList.innerHTML = state.customPins
+      .map(
+        (p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:#fff;border:1px solid var(--border);border-radius:8px;font-size:12.5px;">
+          <div><strong>${esc(p.name)}</strong><div style="color:var(--ink-soft);font-size:11.5px;">${esc(p.offer)}</div></div>
+          <button type="button" data-rm="${esc(p.id)}" class="rm-local" style="border:none;background:none;color:#b91c1c;font-weight:600;cursor:pointer;">Remove</button>
+        </div>`
+      )
+      .join("");
+    el.savedLocalList.querySelectorAll(".rm-local").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.customPins = state.customPins.filter((x) => x.id !== b.dataset.rm);
+        saveStorage(CUSTOM_PINS_KEY, state.customPins);
+        renderAll();
+      });
+    });
+  }
+
   function renderAll() {
-    const visible = getVisiblePlaces();
-    renderCategoryPills();
-    renderMapMarkers(visible);
-    renderPlacesList(visible);
-    renderDigitalCatalog();
-    renderCustomPinsList();
-    renderExportSummary(visible);
+    const inView = getVisiblePlaces();
+    renderCategoryChips();
+    updateMapGeoJson();
+    renderNearbyDrawer(inView);
+    renderDigitalDrawer();
+    renderSavedLocals();
   }
 
-  function updatePeekToggleText() {
-    if (!el.peekToggleLabel) return;
-    const collapsed = el.sidebar.classList.contains("collapsed");
-    el.peekToggleLabel.textContent = collapsed ? "Show list & export" : "Back to map";
+  function setDrawerTab(tab) {
+    el.dtabs.forEach((b) => b.classList.toggle("active", b.dataset.dtab === tab));
+    el.dpanels.forEach((p) => p.classList.toggle("active", p.id === `dpanel-${tab}`));
   }
 
-  async function scanCoordinates(lat, lon, label) {
-    if (state.abortController) state.abortController.abort();
-    state.abortController = new AbortController();
-    state.center = { lat, lon, label };
-    saveJsonStorage(LAST_LOC_KEY, state.center);
+  function openDrawer(tab) {
+    closePlaceCard();
+    setDrawerTab(tab);
+    el.drawerBackdrop.classList.remove("hidden");
+    el.drawer.classList.remove("hidden");
+  }
 
-    el.locationInput.value = label;
-    if (el.mobileLocationInput) el.mobileLocationInput.value = label;
-    el.scanBtn.disabled = true;
+  function closeDrawer() {
+    el.drawerBackdrop.classList.add("hidden");
+    el.drawer.classList.add("hidden");
+  }
 
-    const zoom =
-      state.radiusMiles <= 1.5
-        ? 14
-        : state.radiusMiles <= 3.5
-        ? 13
-        : state.radiusMiles <= 6
-        ? 12
-        : 11;
-    map.setView([lat, lon], zoom);
+  function setPickMode(on) {
+    state.pickMode = on;
+    el.pickBanner.classList.toggle("hidden", !on);
+    if (on) closeDrawer();
+    if (map) map.getCanvas().style.cursor = on ? "crosshair" : "";
+  }
 
-    try {
-      const radiusMeters = state.radiusMiles * MI_TO_KM * 1000;
-      const query = buildOverpassQuery(lat, lon, radiusMeters);
-      const data = await fetchOverpassWithFailover(query, state.abortController.signal);
-      state.osmPlaces = processOverpassElements(data.elements, lat, lon);
-      renderAll();
-      setStatus(
-        "ok",
-        `Found ${state.osmPlaces.length} BLC branches within ${state.radiusMiles.toFixed(
-          1
-        )} mi of ${label}.`
-      );
-    } catch (err) {
-      if (err.name === "AbortError") return;
-      setStatus("error", `Scan failed: ${err.message}. Try a smaller radius or retry.`);
-    } finally {
-      el.scanBtn.disabled = false;
+  function doExport(fmt) {
+    const items = getVisiblePlaces();
+    if (!items.length) {
+      setStatus("warn", "No deals in current map view to export");
+      return;
     }
-  }
-
-  async function handleLocationSearch(queryText) {
-    setStatus("loading", `Finding "${queryText}"...`);
-    el.scanBtn.disabled = true;
-    try {
-      const loc = await resolveUkLocation(queryText);
-      await scanCoordinates(loc.lat, loc.lon, loc.label);
-    } catch (err) {
-      setStatus("error", err.message);
-      el.scanBtn.disabled = false;
-    }
-  }
-
-  async function locateAndScanUser(isStartup = false) {
-    setStatus("loading", "Getting your live GPS location...");
-    try {
-      const gps = await requestBrowserGps(isStartup ? 5500 : 10000);
-      state.userGps = gps;
-      const label = await reverseGeocodeUkPostcode(gps.lat, gps.lon);
-      await scanCoordinates(gps.lat, gps.lon, label);
-      return true;
-    } catch {
-      if (!isStartup) {
-        setStatus("error", "GPS permission blocked — type your UK postcode above instead.");
-      }
-      return false;
-    }
-  }
-
-  function handleExport(format) {
-    const visible = getVisiblePlaces();
-    if (!visible.length) return;
-    const areaSlug = slugify(state.center.label);
-    const title = `Blue Light Card — ${state.center.label} (${state.radiusMiles}mi)`;
-
-    if (format === "kml") {
-      const kml = window.BlcExporter.buildKml(visible, state.categories, { title });
+    const title = "Blue Light Card UK Deals";
+    if (fmt === "kml") {
       window.BlcExporter.triggerDownload(
-        kml,
-        `bluelight-discounts-${areaSlug}.kml`,
+        window.BlcExporter.buildKml(items, state.categories, { title }),
+        "bluelight-deals-map.kml",
         "application/vnd.google-earth.kml+xml;charset=utf-8"
       );
-      setStatus("ok", `Exported ${visible.length} pins to bluelight-discounts-${areaSlug}.kml`);
-    } else if (format === "geojson") {
-      const geojson = window.BlcExporter.buildGeoJson(visible, state.categories, {
-        title,
-        area: state.center.label,
-      });
+    } else if (fmt === "geojson") {
       window.BlcExporter.triggerDownload(
-        geojson,
-        `bluelight-discounts-${areaSlug}.geojson`,
+        window.BlcExporter.buildGeoJson(items, state.categories, { title }),
+        "bluelight-deals-map.geojson",
         "application/geo+json;charset=utf-8"
       );
-      setStatus("ok", `Exported ${visible.length} pins to GeoJSON.`);
-    } else if (format === "csv") {
-      const csv = window.BlcExporter.buildCsv(visible, state.categories);
+    } else {
       window.BlcExporter.triggerDownload(
-        csv,
-        `bluelight-discounts-${areaSlug}.csv`,
+        window.BlcExporter.buildCsv(items, state.categories),
+        "bluelight-deals-map.csv",
         "text/csv;charset=utf-8"
       );
-      setStatus("ok", `Exported ${visible.length} pins to CSV.`);
     }
+    setStatus("ok", `Exported ${items.length} deals (${fmt.toUpperCase()})`);
   }
 
   function bindEvents() {
-    el.locationForm.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      handleLocationSearch(el.locationInput.value);
-    });
-
-    if (el.mobileSearchForm) {
-      el.mobileSearchForm.addEventListener("submit", (ev) => {
-        ev.preventDefault();
-        el.mobileLocationInput.blur();
-        handleLocationSearch(el.mobileLocationInput.value);
-      });
-    }
-
-    el.radiusSlider.addEventListener("input", () => {
-      state.radiusMiles = Number(el.radiusSlider.value);
-      el.radiusValue.textContent = `${state.radiusMiles.toFixed(1)} mi`;
-    });
-
-    el.radiusSlider.addEventListener("change", () => {
-      scanCoordinates(state.center.lat, state.center.lon, state.center.label);
-    });
-
-    el.geolocateBtn.addEventListener("click", () => locateAndScanUser(false));
-    el.fabLocate.addEventListener("click", () => locateAndScanUser(false));
-
-    el.fabLayer.addEventListener("click", () => {
-      applyBaseTileLayer(state.tileStyle === "clean" ? "osm" : "clean");
-    });
-
-    el.scanViewportBtn.addEventListener("click", () => {
-      const c = map.getCenter();
-      reverseGeocodeUkPostcode(c.lat, c.lng).then((label) =>
-        scanCoordinates(c.lat, c.lng, label)
-      );
-    });
-
-    if (el.mobilePeekBar) {
-      el.mobilePeekBar.addEventListener("click", () => {
-        el.sidebar.classList.toggle("collapsed");
-        updatePeekToggleText();
-      });
-    }
-
-    el.tabBtns.forEach((btn) => {
-      btn.addEventListener("click", () => switchToTab(btn.dataset.tab));
-    });
-
-    if (el.digitalSearch) {
-      el.digitalSearch.addEventListener("input", () => {
-        state.digitalSearch = el.digitalSearch.value;
-        renderDigitalCatalog();
-      });
-    }
-
-    if (el.digitalModePills) {
-      el.digitalModePills.querySelectorAll(".mode-pill").forEach((pill) => {
-        pill.addEventListener("click", () => {
-          state.digitalMode = pill.dataset.mode;
-          el.digitalModePills.querySelectorAll(".mode-pill").forEach((p) => {
-            p.classList.toggle("active", p === pill);
-          });
-          renderDigitalCatalog();
-        });
-      });
-    }
-
-    el.placeSearch.addEventListener("input", () => {
-      state.searchText = el.placeSearch.value;
-      renderAll();
-    });
-
-    el.redemptionFilter.addEventListener("change", () => {
-      state.redemptionFilter = el.redemptionFilter.value;
-      renderAll();
-    });
-
-    el.pickOnMapBtn.addEventListener("click", () => setPickMode(!state.pickMode));
-    el.cancelPickBtn.addEventListener("click", () => setPickMode(false));
-
-    const bulkForm = document.getElementById("bulk-paste-form");
-    const bulkInput = document.getElementById("bulk-paste-input");
-    const bulkBtn = document.getElementById("bulk-import-btn");
-    if (bulkForm && bulkInput) {
-      bulkForm.addEventListener("submit", async (ev) => {
-        ev.preventDefault();
-        const lines = bulkInput.value
-          .split(/\r?\n/)
-          .map((l) => l.trim())
-          .filter(Boolean);
-        if (!lines.length) return;
-        if (bulkBtn) bulkBtn.disabled = true;
-        let added = 0;
-        let failed = 0;
-        for (let i = 0; i < lines.length; i++) {
-          const parts = lines[i].split(/\s*[|,]\s*/);
-          const name = parts[0] || "";
-          const locQuery = parts[1] || "";
-          const offer = parts.slice(2).join(", ") || "Local Blue Light Card offer";
-          if (!name || !locQuery) {
-            failed++;
-            continue;
-          }
-          setStatus("loading", `Geocoding ${i + 1}/${lines.length}: ${name}...`);
-          try {
-            const loc = await resolveUkLocation(locQuery);
-            state.customPins.unshift({
-              id: `custom-${Date.now()}-${i}`,
-              name,
-              lat: loc.lat,
-              lon: loc.lon,
-              offer,
-              address: loc.label,
-            });
-            added++;
-          } catch {
-            failed++;
-          }
-        }
-        saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
-        state.activeCategories.add("custom");
-        bulkInput.value = "";
-        if (bulkBtn) bulkBtn.disabled = false;
+    el.searchForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = el.searchInput.value.trim();
+      if (!q) {
+        state.brandFilter = "";
+        el.clearSearchBtn.classList.add("hidden");
         renderAll();
-        setStatus(
-          added > 0 ? "ok" : "error",
-          `Imported ${added} local pin${added === 1 ? "" : "s"}${failed ? ` (${failed} failed)` : ""}.`
-        );
-      });
-    }
-
-    const extraBrandForm = document.getElementById("custom-brand-form");
-    if (extraBrandForm) {
-      extraBrandForm.addEventListener("submit", async (ev) => {
-        ev.preventDefault();
-        const nameEl = document.getElementById("extra-brand-name");
-        const offerEl = document.getElementById("extra-brand-offer");
-        const brandName = nameEl.value.trim();
-        const offer = offerEl.value.trim();
-        if (!brandName) return;
-        const escaped = brandName.replace(/[.*+?^${}()|[\]\\]/g, "");
-        const newBrand = {
-          id: "extra-" + slugify(brandName),
-          name: brandName,
-          category: "retail",
-          subcategory: "Custom Added Chain",
-          redemption: "in-store",
-          offer: offer || "Blue Light Card member discount",
-          osmRegex: `^${escaped}`,
-          blcUrl: "https://www.bluelightcard.co.uk/en/our-brands",
-        };
-        const saved = loadJsonStorage(EXTRA_BRANDS_KEY, []).filter((x) => x.id !== newBrand.id);
-        saved.push(newBrand);
-        saveJsonStorage(EXTRA_BRANDS_KEY, saved);
-        if (!state.brands.some((x) => x.id === newBrand.id)) {
-          state.brands.push(newBrand);
-          state.compiledBrands.push({ ...newBrand, regex: new RegExp(newBrand.osmRegex, "i") });
-        }
-        nameEl.value = "";
-        offerEl.value = "";
-        setStatus("ok", `Added "${brandName}" — re-scanning ${state.center.label}...`);
-        await scanCoordinates(state.center.lat, state.center.lon, state.center.label);
-      });
-    }
-
-    el.customPinForm.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      const lat = Number(el.pinLat.value);
-      const lon = Number(el.pinLon.value);
-      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-        setStatus("error", "Please enter valid latitude and longitude.");
         return;
       }
-      const pin = {
-        id: `custom-${Date.now()}`,
-        name: el.pinName.value.trim(),
-        lat,
-        lon,
-        offer: el.pinOffer.value.trim(),
-        address: el.pinAddress.value.trim(),
-      };
-      state.customPins.unshift(pin);
-      saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
-      el.customPinForm.reset();
-      state.activeCategories.add("custom");
-      renderAll();
-      map.flyTo([pin.lat, pin.lon], 16, { duration: 0.45 });
-      setStatus("ok", `Saved local pin "${pin.name}".`);
-    });
+      el.searchInput.blur();
+      el.clearSearchBtn.classList.remove("hidden");
 
-    el.importJsonInput.addEventListener("change", async (ev) => {
-      const file = ev.target.files && ev.target.files[0];
-      if (!file) return;
-      try {
-        const items = JSON.parse(await file.text());
-        if (!Array.isArray(items)) throw new Error("JSON must be an array of pins.");
-        let added = 0;
-        for (const item of items) {
-          if (item && item.name && Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lon))) {
-            state.customPins.push({
-              id: `custom-${Date.now()}-${added}`,
-              name: String(item.name),
-              lat: Number(item.lat),
-              lon: Number(item.lon),
-              offer: String(item.offer || "Local Blue Light Card offer"),
-              address: String(item.address || ""),
-            });
-            added++;
-          }
-        }
-        saveJsonStorage(CUSTOM_PINS_KEY, state.customPins);
-        renderAll();
-        setStatus("ok", `Imported ${added} local BLC pins.`);
-      } catch (err) {
-        setStatus("error", `Import failed: ${err.message}`);
-      } finally {
-        ev.target.value = "";
+      // Check if user searched a brand name (physical or online) first
+      const exactBrand = state.allBrands.find((b) => b.name.toLowerCase() === q.toLowerCase());
+      if (exactBrand && exactBrand.mode === "digital") {
+        state.digitalSearch = q;
+        el.digitalSearch.value = q;
+        openDrawer("digital");
+        renderDigitalDrawer();
+        return;
+      }
+
+      setStatus("loading", `Finding "${q}"...`);
+      const loc = await resolveUkPlace(q);
+      if (loc) {
+        state.brandFilter = "";
+        el.nearbyFilter.value = "";
+        map.flyTo({ center: [loc.lon, loc.lat], zoom: 14.2, duration: 750 });
+        return;
+      }
+
+      // Otherwise filter visible brands on map + open digital if none on map
+      state.brandFilter = q;
+      el.nearbyFilter.value = q;
+      renderAll();
+      if (!getVisiblePlaces().length) {
+        state.digitalSearch = q;
+        el.digitalSearch.value = q;
+        openDrawer("digital");
+        renderDigitalDrawer();
       }
     });
 
-    el.exportKmlBtn.addEventListener("click", () => handleExport("kml"));
-    if (el.quickExportKml) el.quickExportKml.addEventListener("click", () => handleExport("kml"));
-    el.exportGeojsonBtn.addEventListener("click", () => handleExport("geojson"));
-    el.exportCsvBtn.addEventListener("click", () => handleExport("csv"));
+    el.clearSearchBtn.addEventListener("click", () => {
+      el.searchInput.value = "";
+      el.nearbyFilter.value = "";
+      state.brandFilter = "";
+      el.clearSearchBtn.classList.add("hidden");
+      renderAll();
+    });
+
+    el.locateBtn.addEventListener("click", locateMeNow);
+    el.cardClose.addEventListener("click", closePlaceCard);
+
+    el.dockList.addEventListener("click", () => openDrawer("nearby"));
+    el.dockDigital.addEventListener("click", () => openDrawer("digital"));
+    el.dockMore.addEventListener("click", () => openDrawer("tools"));
+    el.drawerClose.addEventListener("click", closeDrawer);
+    el.drawerBackdrop.addEventListener("click", closeDrawer);
+    el.dtabs.forEach((b) => b.addEventListener("click", () => setDrawerTab(b.dataset.dtab)));
+
+    el.nearbyFilter.addEventListener("input", () => {
+      state.brandFilter = el.nearbyFilter.value;
+      renderAll();
+    });
+    el.redemptionSelect.addEventListener("change", () => {
+      state.redemptionFilter = el.redemptionSelect.value;
+      renderAll();
+    });
+
+    el.digitalSearch.addEventListener("input", () => {
+      state.digitalSearch = el.digitalSearch.value;
+      renderDigitalDrawer();
+    });
+    el.digitalModes.querySelectorAll(".seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.digitalMode = b.dataset.mode;
+        el.digitalModes.querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+        renderDigitalDrawer();
+      });
+    });
+
+    el.btnKml.addEventListener("click", () => doExport("kml"));
+    el.btnGeojson.addEventListener("click", () => doExport("geojson"));
+    el.btnCsv.addEventListener("click", () => doExport("csv"));
+
+    el.btnPickMap.addEventListener("click", () => setPickMode(true));
+    el.cancelPickBtn.addEventListener("click", () => setPickMode(false));
+
+    el.singlePinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const lat = Number(el.spLat.value);
+      const lon = Number(el.spLon.value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      state.customPins.unshift({
+        id: "custom-" + Date.now(),
+        name: el.spName.value.trim(),
+        offer: el.spOffer.value.trim(),
+        lat,
+        lon,
+        address: "",
+      });
+      saveStorage(CUSTOM_PINS_KEY, state.customPins);
+      state.activeCategories.add("custom");
+      el.singlePinForm.reset();
+      el.singlePinForm.classList.add("hidden");
+      renderAll();
+      closeDrawer();
+      setStatus("ok", "Saved local BLC deal");
+    });
+
+    el.bulkForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const lines = el.bulkInput.value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) return;
+      el.bulkBtn.disabled = true;
+      let added = 0;
+      for (const line of lines) {
+        const parts = line.split(/\s*[|,]\s*/);
+        const name = parts[0] || "";
+        const pc = parts[1] || "";
+        const offer = parts.slice(2).join(", ") || "Local Blue Light Card offer";
+        if (!name || !pc) continue;
+        const loc = await resolveUkPlace(pc);
+        if (loc) {
+          state.customPins.unshift({ id: "custom-" + Date.now() + "-" + added, name, offer, lat: loc.lat, lon: loc.lon, address: loc.label });
+          added++;
+        }
+      }
+      saveStorage(CUSTOM_PINS_KEY, state.customPins);
+      state.activeCategories.add("custom");
+      el.bulkInput.value = "";
+      el.bulkBtn.disabled = false;
+      renderAll();
+      setStatus("ok", `Added ${added} local BLC deal${added === 1 ? "" : "s"}`);
+    });
+
+    el.extraBrandForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = el.ebName.value.trim();
+      const offer = el.ebOffer.value.trim();
+      if (!name) return;
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "");
+      const nb = {
+        id: "extra-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        name,
+        category: "retail",
+        subcategory: "Added Chain",
+        redemption: "in-store",
+        offer: offer || "Blue Light Card member offer",
+        osmRegex: `^${escaped}`,
+        blcUrl: "https://www.bluelightcard.co.uk/en/our-brands",
+      };
+      const saved = loadStorage(EXTRA_BRANDS_KEY, []).filter((x) => x.id !== nb.id);
+      saved.push(nb);
+      saveStorage(EXTRA_BRANDS_KEY, saved);
+      if (!state.brands.some((x) => x.id === nb.id)) {
+        state.brands.push(nb);
+        state.compiledBrands.push({ ...nb, regex: new RegExp(nb.osmRegex, "i") });
+      }
+      el.extraBrandForm.reset();
+      state.fetchedBounds = null;
+      closeDrawer();
+      maybeScanViewport(true);
+    });
   }
 
   async function boot() {
-    initMap();
-    state.customPins = loadJsonStorage(CUSTOM_PINS_KEY, []);
+    state.customPins = loadStorage(CUSTOM_PINS_KEY, []);
     bindEvents();
-    updatePeekToggleText();
     try {
-      await loadBrandCatalog();
-      renderAll();
-
-      // 1. Try live browser GPS first (defaults to the user's real location!)
-      const gotGps = await locateAndScanUser(true);
-      if (gotGps) return;
-
-      // 2. Fall back to last saved location on this device
-      const lastLoc = loadJsonStorage(LAST_LOC_KEY, null);
-      if (lastLoc && Number.isFinite(lastLoc.lat) && Number.isFinite(lastLoc.lon)) {
-        await scanCoordinates(lastLoc.lat, lastLoc.lon, lastLoc.label || "Saved Area");
-        return;
-      }
-
-      // 3. Fall back to approximate UK IP location (no hardcoded London!)
-      setStatus("loading", "Detecting your UK area...");
-      const ipLoc = await detectIpLocationUk();
-      if (ipLoc) {
-        await scanCoordinates(ipLoc.lat, ipLoc.lon, ipLoc.label);
-        return;
-      }
-
-      // 4. Final neutral UK view inviting postcode or GPS tap
-      setStatus("ok", "Tap the GPS target button or enter your UK postcode to scan deals near you.");
-      if (el.peekSummary) el.peekSummary.textContent = "Enter UK postcode or tap GPS";
+      await loadCatalogs();
+      initMap();
     } catch (err) {
       setStatus("error", err.message);
     }
