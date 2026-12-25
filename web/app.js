@@ -59,7 +59,7 @@
     { triggers: ["protein", "creatine", "vitamins", "supplements", "huel", "pharmacy"], label: "Protein, Vitamins & Health", keywords: ["myprotein", "huel", "bulk", "the protein works", "bodybuilding warehouse", "holland & barrett", "vitabiotics", "healthspan", "boots", "superdrug", "pharmacy2u"], digitalCat: "beauty-health" },
     { triggers: ["coffee", "latte", "cappuccino", "cafe", "tea", "cake", "doughnut", "cookie"], label: "Coffee & Cafes", keywords: ["starbucks", "costa", "caffè nero", "caffe nero", "pret", "tim hortons", "krispy kreme", "millie's cookies", "hotel chocolat", "nespresso"], digitalCat: "food-delivery" },
     { triggers: ["pizza", "takeaway", "delivery", "dinner", "lunch", "burger", "chicken", "sushi", "thai", "italian", "wine"], label: "Food, Takeaway & Restaurants", keywords: ["wagamama", "nando", "pizzaexpress", "pizza hut", "domino", "papa john", "five guys", "kfc", "burger king", "wingstop", "popeyes", "prezzo", "ask italian", "zizzi", "bella italia", "bill's", "pho", "yo! sushi", "wasabi", "deliveroo", "just eat", "uber eats", "hellofresh", "gousto", "laithwaites"], digitalCat: "food-delivery" },
-    { triggers: ["pub", "carvery", "roast", "beer", "drinks"], label: "Pubs & Carvery", keywords: ["greene king", "marston", "harvester", "toby carvery", "chef & brewer", "flaming grill", "sizzling", "ember inns", "beefeater", "hungry horse", "perfectdraft"], digitalCat: "food-delivery" },
+    { triggers: ["pub", "pubs", "pub food", "carvery", "roast", "sunday roast", "beer", "pint", "drinks", "bar", "steakhouse"], label: "Pubs, Carvery & Bars", keywords: ["greene king", "marston", "harvester", "toby carvery", "chef & brewer", "flaming grill", "sizzling", "ember inns", "beefeater", "hungry horse", "farmhouse inns", "belhaven", "heritage pubs", "stonehouse", "all bar one", "o'neill's", "nicholson's", "vintage inns", "miller & carter", "browns", "castle pubs", "brewers fayre", "table table", "cookhouse & pub", "bar + block", "slug & lettuce", "brewdog", "hickory's", "loch fyne", "metropolitan pub", "perfectdraft"], digitalCat: "food-delivery" },
     { triggers: ["groceries", "supermarket", "food shop", "weekly shop"], label: "Supermarkets & Groceries", keywords: ["tesco", "sainsbury", "asda", "marks & spencer", "morrisons", "waitrose", "iceland", "co-op", "farmfoods", "costco", "b&m", "ocado", "abel & cole", "gopuff"], digitalCat: "food-delivery" },
     { triggers: ["cinema", "film", "movie", "bowling", "theme park", "zoo", "tickets", "concert", "theatre", "day out"], label: "Cinema, Tickets & Days Out", keywords: ["odeon", "cineworld", "vue", "picturehouse", "showcase", "the light", "hollywood bowl", "lane7", "alton towers", "thorpe park", "legoland", "chessington", "sea life", "london zoo", "chester zoo", "warwick castle", "go ape", "ticketmaster", "groupon", "wowcher"], digitalCat: "travel" },
     { triggers: ["hotel", "stay", "holiday", "flight", "airport parking", "car hire", "car rental", "train", "ferry", "cruise"], label: "Hotels, Holidays & Travel", keywords: ["premier inn", "travelodge", "hilton", "best western", "malmaison", "booking.com", "airbnb", "hotels.com", "expedia", "tui", "jet2holidays", "easyjet holidays", "british airways", "virgin atlantic", "ryanair", "eurostar", "trainpal", "railcard", "national express", "enterprise", "avis", "europcar", "sixt", "holiday extras", "haven", "butlin", "parkdean", "hoseasons"], digitalCat: "travel" },
@@ -350,7 +350,11 @@
         if (b && b.id && !state.brands.some((x) => x.id === b.id)) state.brands.push(b);
       }
     }
-    state.compiledBrands = state.brands.map((b) => ({ ...b, regex: new RegExp(b.osmRegex, "i") }));
+    state.compiledBrands = state.brands.map((b) => ({
+      ...b,
+      regex: new RegExp(b.osmRegex, "i"),
+      websiteRe: b.websiteRegex ? new RegExp(b.websiteRegex, "i") : null,
+    }));
 
     let allData = window.__EMBEDDED_ALL_BRANDS__ || null;
     if (!allData) {
@@ -719,14 +723,32 @@
   }
 
   function matchBrand(tags) {
+    // 1. Check website / contact:website first (pinpoints exact sub-brand e.g. Farmhouse Inns / Stonehouse / Greene King on locally named pubs!)
+    const site = (tags.website || tags["contact:website"] || "").trim();
+    if (site) {
+      let parentMatch = null;
+      for (const b of state.compiledBrands) {
+        if (b.websiteRe && b.websiteRe.test(site)) {
+          if (b.id === "greene-king" || b.id === "marstons") parentMatch = b;
+          else return b;
+        }
+      }
+      if (parentMatch) return parentMatch;
+    }
+
+    // 2. Check brand, name, then operator (preferring specific sub-brand over parent operator)
     const candidates = [tags.brand, tags.name, tags.operator].filter(Boolean);
+    let fallback = null;
     for (const c of candidates) {
       const trimmed = c.trim();
       for (const b of state.compiledBrands) {
-        if (b.regex.test(trimmed)) return b;
+        if (b.regex.test(trimmed)) {
+          if (b.id === "greene-king" || b.id === "marstons") fallback = fallback || b;
+          else return b;
+        }
       }
     }
-    return null;
+    return fallback;
   }
 
   function processElements(elements) {
@@ -831,13 +853,22 @@
 
     setStatus("loading", "Loading Blue Light Card deals here...");
     const pat = state.brands.map((br) => `(${br.osmRegex})`).join("|");
+    const webPat = state.brands
+      .filter((br) => br.websiteRegex)
+      .map((br) => `(${br.websiteRegex})`)
+      .join("|");
     const bboxStr = `${fetchBox.s.toFixed(5)},${fetchBox.w.toFixed(5)},${fetchBox.n.toFixed(5)},${fetchBox.e.toFixed(5)}`;
+    const webClauses = webPat
+      ? `\n  node(${bboxStr})["website"~"${webPat}",i];\n  way(${bboxStr})["website"~"${webPat}",i];`
+      : "";
     const query = `[out:json][timeout:25];
 (
   node(${bboxStr})["name"~"${pat}",i];
   way(${bboxStr})["name"~"${pat}",i];
   node(${bboxStr})["brand"~"${pat}",i];
   way(${bboxStr})["brand"~"${pat}",i];
+  node(${bboxStr})["operator"~"${pat}",i];
+  way(${bboxStr})["operator"~"${pat}",i];${webClauses}
 );
 out center tags;`;
 
@@ -1776,7 +1807,8 @@ out center tags;`;
         redemption: "in-store",
         offer: offer || "Blue Light Card member offer",
         osmRegex: `^${escaped}`,
-        blcUrl: "https://www.bluelightcard.co.uk/en/our-brands",
+        appUrl: buildFallbackAppUrl(name),
+        blcUrl: buildFallbackAppUrl(name),
       };
       const saved = loadStorage(EXTRA_BRANDS_KEY, []).filter((x) => x.id !== nb.id);
       saved.push(nb);

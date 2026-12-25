@@ -560,7 +560,7 @@
       "subcategory": "Pubs & Carvery",
       "redemption": "in-store",
       "offer": "15% off food bill, Mon-Fri",
-      "osmRegex": "^Harvester$",
+      "osmRegex": "^Harvester",
       "blcUrl": "https://www.bluelightcard.co.uk/company?cid=bf9fd7fc5ba869c02a802b72f9beac3d",
       "appUrl": "https://www.bluelightcard.co.uk/company?cid=bf9fd7fc5ba869c02a802b72f9beac3d",
       "publicUrl": "https://www.bluelightcard.co.uk/en/harvester-discount-code",
@@ -569,7 +569,8 @@
       "channels": [
         "In-Store",
         "Online"
-      ]
+      ],
+      "websiteRegex": "harvester[.]co[.]uk"
     },
     {
       "id": "toby-carvery",
@@ -578,7 +579,7 @@
       "subcategory": "Pubs & Carvery",
       "redemption": "in-store",
       "offer": "20% off food bill, Mon-Fri",
-      "osmRegex": "^Toby Carvery$",
+      "osmRegex": "^Toby Carvery",
       "blcUrl": "https://www.bluelightcard.co.uk/company?cid=3f19c7f1907b0b586c62dcbe57983537",
       "appUrl": "https://www.bluelightcard.co.uk/company?cid=3f19c7f1907b0b586c62dcbe57983537",
       "publicUrl": "https://www.bluelightcard.co.uk/en/toby-carvey-discount-code",
@@ -587,7 +588,8 @@
       "channels": [
         "In-Store",
         "Online"
-      ]
+      ],
+      "websiteRegex": "tobycarvery[.]co[.]uk"
     },
     {
       "id": "greene-king",
@@ -605,7 +607,8 @@
       "channels": [
         "In-Store",
         "Online"
-      ]
+      ],
+      "websiteRegex": "greeneking(-pubs)?[.]co[.]uk"
     },
     {
       "id": "marstons",
@@ -622,7 +625,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "websiteRegex": "marstons(pubs)?[.]co[.]uk"
     },
     {
       "id": "chef-brewer",
@@ -658,7 +662,8 @@
       "channels": [
         "In-Store",
         "Online"
-      ]
+      ],
+      "websiteRegex": "flaminggrillpubs[.]com"
     },
     {
       "id": "sizzling-pubs",
@@ -667,7 +672,7 @@
       "subcategory": "Pubs & Carvery",
       "redemption": "in-store",
       "offer": "10% off food bill everyday",
-      "osmRegex": "^Sizzling Pub",
+      "osmRegex": "^Sizzling( Pub| Pizza)",
       "blcUrl": "https://www.bluelightcard.co.uk/search?q=Sizzling%20Pubs",
       "appUrl": "https://www.bluelightcard.co.uk/search?q=Sizzling%20Pubs",
       "details": "Verified Blue Light Card partner (Sizzling Pubs). Tap Open in BLC App to view live member discount rates, codes, and current terms.",
@@ -675,7 +680,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "websiteRegex": "sizzlingpubs[.]co[.]uk"
     },
     {
       "id": "ember-inns",
@@ -684,7 +690,7 @@
       "subcategory": "Pubs & Carvery",
       "redemption": "in-store",
       "offer": "10% off food, Mon-Sun",
-      "osmRegex": "^Ember Inns?$",
+      "osmRegex": "^Ember Inns?",
       "blcUrl": "https://www.bluelightcard.co.uk/search?q=Ember%20Inns",
       "appUrl": "https://www.bluelightcard.co.uk/search?q=Ember%20Inns",
       "details": "Verified Blue Light Card partner (Ember Inns). Tap Open in BLC App to view live member discount rates, codes, and current terms.",
@@ -692,7 +698,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "websiteRegex": "emberinns[.]co[.]uk"
     },
     {
       "id": "tesco",
@@ -2147,8 +2154,8 @@
       "category": "food",
       "subcategory": "Pubs & Carvery",
       "redemption": "in-store",
-      "offer": "Member food bill discount",
-      "osmRegex": "^Beefeater( Grill)?$",
+      "offer": "25% off main menu food (check live BLC app terms)",
+      "osmRegex": "^Beefeater",
       "blcUrl": "https://www.bluelightcard.co.uk/search?q=Beefeater",
       "appUrl": "https://www.bluelightcard.co.uk/search?q=Beefeater",
       "details": "Verified Blue Light Card partner (Beefeater). Tap Open in BLC App to view live member discount rates, codes, and current terms.",
@@ -2156,7 +2163,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "websiteRegex": "beefeater[.]co[.]uk"
     },
     {
       "id": "hungry-horse",
@@ -2164,7 +2172,7 @@
       "category": "food",
       "subcategory": "Pubs & Carvery",
       "redemption": "in-store",
-      "offer": "Member pub food discount",
+      "offer": "15% off food, all day every day",
       "osmRegex": "^Hungry Horse",
       "blcUrl": "https://www.bluelightcard.co.uk/company?cid=84003bf84aff047bcac9d323a09b594c",
       "appUrl": "https://www.bluelightcard.co.uk/company?cid=84003bf84aff047bcac9d323a09b594c",
@@ -2174,7 +2182,8 @@
       "channels": [
         "In-Store",
         "Online"
-      ]
+      ],
+      "websiteRegex": "hungryhorse[.]co[.]uk"
     },
     {
       "id": "papa-johns",
@@ -4692,6 +4701,367 @@
         "In-Store",
         "Online"
       ]
+    },
+    {
+      "id": "farmhouse-inns",
+      "name": "Farmhouse Inns",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "15% off food, Mon-Sat (Greene King)",
+      "osmRegex": "^Farmhouse Inns?",
+      "websiteRegex": "farmhouseinns[.]co[.]uk",
+      "details": "Farmhouse Inns (part of Greene King) offers Blue Light Card members 15% off food from Monday to Saturday at participating carvery pubs across the UK.",
+      "howToUse": "Open Farmhouse Inns in the Blue Light Card app to show your QR/discount code at the till when ordering food.",
+      "channels": [
+        "In-Store",
+        "Code in App"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Farmhouse%20Inns",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Farmhouse%20Inns"
+    },
+    {
+      "id": "belhaven-pubs",
+      "name": "Belhaven Pubs",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "15% off food, Mon-Sun (Scotland)",
+      "osmRegex": "^Belhaven( Pubs?)?$",
+      "websiteRegex": "belhaven[.]co[.]uk",
+      "details": "Belhaven Pubs (Greene King's Scottish pub estate) gives Blue Light Card members 15% off their food bill every day of the week at participating pubs across Scotland.",
+      "howToUse": "Open Belhaven / Greene King in the Blue Light Card app and show your member code at the till when ordering.",
+      "channels": [
+        "In-Store",
+        "Code in App"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Belhaven%20Pubs",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Belhaven%20Pubs"
+    },
+    {
+      "id": "heritage-pubs",
+      "name": "Heritage Pubs",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "15% off food bill, Mon-Fri",
+      "osmRegex": "^(Heritage Pubs|Classic Inns)",
+      "websiteRegex": "(classicinns|heritagepubs)[.]co[.]uk",
+      "details": "Blue Light Card members can save 15% off their food bill Monday to Friday at participating Heritage Pubs / Classic Inns across the UK.",
+      "howToUse": "Open Heritage Pubs in the Blue Light Card app to check participating venues and show your member code or card when ordering.",
+      "channels": [
+        "In-Store",
+        "Show Card at Till"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Heritage%20Pubs",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Heritage%20Pubs"
+    },
+    {
+      "id": "loch-fyne",
+      "name": "Loch Fyne",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "15% off food (Greene King group)",
+      "osmRegex": "^Loch Fyne",
+      "websiteRegex": "lochfyneseafoodandgrill[.]co[.]uk",
+      "details": "Loch Fyne Seafood & Grill (part of Greene King) participates in Blue Light Card dining savings on eligible food bills.",
+      "howToUse": "Check the live Loch Fyne / Greene King offer in the Blue Light Card app and present your code when ordering.",
+      "channels": [
+        "In-Store",
+        "Code in App"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Loch%20Fyne",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Loch%20Fyne"
+    },
+    {
+      "id": "metropolitan-pub-co",
+      "name": "Metropolitan Pub Company",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "15% off food (Greene King group)",
+      "osmRegex": "^Metropolitan Pub",
+      "websiteRegex": "metropolitanpubcompany[.]com",
+      "details": "Metropolitan Pub Company (part of Greene King) runs premium London and South East pubs with Blue Light Card dining savings on eligible food bills.",
+      "howToUse": "Open Greene King / Metropolitan Pub Company in the Blue Light Card app and show your code when ordering.",
+      "channels": [
+        "In-Store",
+        "Code in App"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Metropolitan%20Pub%20Company",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Metropolitan%20Pub%20Company"
+    },
+    {
+      "id": "hickorys-smokehouse",
+      "name": "Hickory's Smokehouse",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "10% off food (check BLC app)",
+      "osmRegex": "^Hickory'?s( Smokehouse)?$",
+      "websiteRegex": "hickorys[.]co[.]uk",
+      "details": "Hickory's Smokehouse (Greene King group) offers Blue Light Card members savings on smokehouse food at participating UK restaurants.",
+      "howToUse": "Show your Blue Light Card or live BLC app offer to your server before paying and check any day/time terms.",
+      "channels": [
+        "In-Store",
+        "Show Card at Till"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Hickory%27s%20Smokehouse",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Hickory%27s%20Smokehouse"
+    },
+    {
+      "id": "stonehouse-pizza-carvery",
+      "name": "Stonehouse Pizza & Carvery",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "20% off food bill, Mon-Fri",
+      "osmRegex": "^Stonehouse( Pizza| Restaurants?)?",
+      "websiteRegex": "stonehouserestaurants[.]co[.]uk",
+      "details": "Stonehouse Pizza & Carvery (Mitchells & Butlers) offers Blue Light Card members 20% off food Monday to Friday plus click & collect savings.",
+      "howToUse": "Open Stonehouse in the Blue Light Card app to claim your discount code or show your card when ordering.",
+      "channels": [
+        "In-Store",
+        "Online",
+        "Code in App"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Stonehouse%20Pizza%20%26%20Carvery",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Stonehouse%20Pizza%20%26%20Carvery"
+    },
+    {
+      "id": "all-bar-one",
+      "name": "All Bar One",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "20% off food, Sun-Fri",
+      "osmRegex": "^All Bar One$",
+      "websiteRegex": "allbarone[.]co[.]uk",
+      "details": "All Bar One gives Blue Light Card members 20% off food Sunday to Friday across participating UK city bars.",
+      "howToUse": "Open All Bar One in the Blue Light Card app to generate your dining voucher/code and show it to your server before paying.",
+      "channels": [
+        "In-Store",
+        "Code in App"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=All%20Bar%20One",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=All%20Bar%20One"
+    },
+    {
+      "id": "oneills",
+      "name": "O'Neill's",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "10%-20% off food bill",
+      "osmRegex": "^O'?Neill'?s$",
+      "websiteRegex": "oneills[.]co[.]uk",
+      "details": "O'Neill's Irish pubs offer Blue Light Card members money off food bills at participating pubs across the UK.",
+      "howToUse": "Show your Blue Light Card or live BLC app voucher when ordering food at the bar or table.",
+      "channels": [
+        "In-Store",
+        "Show Card at Till"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=O%27Neill%27s",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=O%27Neill%27s"
+    },
+    {
+      "id": "nicholsons-pubs",
+      "name": "Nicholson's Pubs",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "Member pub food discount (check BLC app)",
+      "osmRegex": "^Nicholson'?s( Pubs?)?$",
+      "websiteRegex": "nicholsonspubs[.]co[.]uk",
+      "details": "Nicholson's heritage pubs (Mitchells & Butlers) offer Blue Light Card member dining deals and discounted Dining Out Shopping Cards.",
+      "howToUse": "Open Nicholson's in the Blue Light Card app to check live food vouchers or Dining Out Shopping Card savings.",
+      "channels": [
+        "In-Store",
+        "Shopping Card"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Nicholson%27s%20Pubs",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Nicholson%27s%20Pubs"
+    },
+    {
+      "id": "vintage-inns",
+      "name": "Vintage Inns",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "Member country pub dining discount",
+      "osmRegex": "^Vintage Inns?",
+      "websiteRegex": "vintageinn[.]co[.]uk",
+      "details": "Vintage Inns country pubs (Mitchells & Butlers) accept Blue Light Card member dining offers and discounted Dining Out Shopping Cards.",
+      "howToUse": "Open Vintage Inns in the Blue Light Card app to check current food offers or buy a discounted Dining Out Shopping Card.",
+      "channels": [
+        "In-Store",
+        "Shopping Card"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Vintage%20Inns",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Vintage%20Inns"
+    },
+    {
+      "id": "miller-and-carter",
+      "name": "Miller & Carter",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "20% off food, Sun-Thu (check BLC app)",
+      "osmRegex": "^Miller (&|and) Carter",
+      "websiteRegex": "millerandcarter[.]co[.]uk",
+      "details": "Miller & Carter Steakhouse (Mitchells & Butlers) runs recurring Blue Light Card food discounts and accepts discounted Dining Out Shopping Cards.",
+      "howToUse": "Open Miller & Carter in the Blue Light Card app to verify active Sun-Thu food terms or purchase a discounted Shopping Card.",
+      "channels": [
+        "In-Store",
+        "Shopping Card"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Miller%20%26%20Carter",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Miller%20%26%20Carter"
+    },
+    {
+      "id": "browns-brasserie",
+      "name": "Browns Brasserie & Bar",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "Member dining & Shopping Card discount",
+      "osmRegex": "^Browns (Brasserie|Bar|Restaurant)",
+      "websiteRegex": "browns-restaurants[.]co[.]uk",
+      "details": "Browns Brasserie & Bar (Mitchells & Butlers) participates in Blue Light Card dining savings and discounted Dining Out Shopping Cards.",
+      "howToUse": "Open Browns in the Blue Light Card app to view live dining codes or discounted Shopping Cards before paying.",
+      "channels": [
+        "In-Store",
+        "Shopping Card"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Browns%20Brasserie%20%26%20Bar",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Browns%20Brasserie%20%26%20Bar"
+    },
+    {
+      "id": "castle-pubs",
+      "name": "Castle Pubs",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "Member pub dining discount (check BLC app)",
+      "osmRegex": "^Castle Pubs$",
+      "websiteRegex": "castlepubs[.]co[.]uk",
+      "details": "Castle Pubs (Mitchells & Butlers) offers Blue Light Card member savings and accepts discounted Dining Out Shopping Cards.",
+      "howToUse": "Open Castle Pubs in the Blue Light Card app to view live member terms or discounted Dining Out Shopping Cards.",
+      "channels": [
+        "In-Store",
+        "Shopping Card"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Castle%20Pubs",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Castle%20Pubs"
+    },
+    {
+      "id": "brewers-fayre",
+      "name": "Brewers Fayre",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "25% off main menu food",
+      "osmRegex": "^Brewers Fayre",
+      "websiteRegex": "brewersfayre[.]co[.]uk",
+      "details": "Brewers Fayre (Whitbread) offers Blue Light Card members 25% off main menu food bills at participating family pub restaurants.",
+      "howToUse": "Show your Blue Light Card or live BLC app offer at the till/server when ordering main menu food.",
+      "channels": [
+        "In-Store",
+        "Show Card at Till"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Brewers%20Fayre",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Brewers%20Fayre"
+    },
+    {
+      "id": "table-table",
+      "name": "Table Table",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "25% off main menu food",
+      "osmRegex": "^Table Table",
+      "websiteRegex": "tabletable[.]co[.]uk",
+      "details": "Table Table (Whitbread) gives Blue Light Card members 25% off main menu food at participating pub restaurants across the UK.",
+      "howToUse": "Show your Blue Light Card or live BLC app offer when ordering main menu food.",
+      "channels": [
+        "In-Store",
+        "Show Card at Till"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Table%20Table",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Table%20Table"
+    },
+    {
+      "id": "cookhouse-and-pub",
+      "name": "Cookhouse & Pub",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "25% off main menu food",
+      "osmRegex": "^Cookhouse (&|and) Pub",
+      "websiteRegex": "cookhouseandpub[.]co[.]uk",
+      "details": "Cookhouse & Pub (Whitbread) gives Blue Light Card members 25% off main menu food bills all day, every day at participating sites.",
+      "howToUse": "Show your Blue Light Card or live BLC app offer to staff when ordering.",
+      "channels": [
+        "In-Store",
+        "Show Card at Till"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Cookhouse%20%26%20Pub",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Cookhouse%20%26%20Pub"
+    },
+    {
+      "id": "bar-and-block",
+      "name": "Bar + Block",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "25% off main menu food",
+      "osmRegex": "^Bar ([+]|&|and) Block",
+      "websiteRegex": "barandblock[.]co[.]uk",
+      "details": "Bar + Block Steakhouse (Whitbread) offers Blue Light Card members 25% off main menu food at participating UK venues.",
+      "howToUse": "Show your Blue Light Card or live BLC app offer to your server before paying.",
+      "channels": [
+        "In-Store",
+        "Show Card at Till"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Bar%20%2B%20Block",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Bar%20%2B%20Block"
+    },
+    {
+      "id": "slug-and-lettuce",
+      "name": "Slug & Lettuce",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "20% off food & drinks, Sun-Fri (check BLC app)",
+      "osmRegex": "^Slug (&|and) Lettuce",
+      "websiteRegex": "slugandlettuce[.]co[.]uk",
+      "details": "Slug & Lettuce (Stonegate) offers Blue Light Card weekday/Sun-Fri food & drink savings at participating venues across the UK.",
+      "howToUse": "Open Slug & Lettuce in the Blue Light Card app to check live booking/voucher terms and present your card or code.",
+      "channels": [
+        "In-Store",
+        "Code in App"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Slug%20%26%20Lettuce",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Slug%20%26%20Lettuce"
+    },
+    {
+      "id": "brewdog",
+      "name": "BrewDog",
+      "category": "food",
+      "subcategory": "Pubs & Carvery",
+      "redemption": "in-store",
+      "offer": "Member bar & food discount (check BLC app)",
+      "osmRegex": "^BrewDog",
+      "websiteRegex": "brewdog[.]com",
+      "details": "BrewDog offers Blue Light Card members exclusive savings across bars and online beer orders (check live terms in the BLC app).",
+      "howToUse": "Open BrewDog in the Blue Light Card app to check live in-bar card discounts or online promo codes.",
+      "channels": [
+        "In-Store",
+        "Online"
+      ],
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=BrewDog",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=BrewDog"
     }
   ]
 }
