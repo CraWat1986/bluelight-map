@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Blue Light Map — Find Discounts Right Now</title>
+  <title>Blue Light Map — UK Discounts Overview</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b2545'/><circle cx='16' cy='14' r='5' fill='%2338bdf8'/><path d='M16 28s-8-6.2-8-14a8 8 0 1 1 16 0c0 7.8-8 14-8 14z' fill='none' stroke='white' stroke-width='2.4'/></svg>" />
-  <meta name="description" content="Intuitive UK Blue Light Card finder — filter by real-life moments, search plain-English needs like coffee, tyres, or hotels, explore live street deals, and export to Google Maps." />
+  <meta name="description" content="See Blue Light Card UK discounts directly on the map. Search by what you need, brand, or UK postcode, browse online-only deals, or export to Google Maps." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,7 +22,7 @@
     <!-- Full-screen vector street map -->
     <div id="map" class="map-canvas" aria-label="Blue Light Card UK discount map"></div>
 
-    <!-- Floating Top Command Bar & Moment Strip -->
+    <!-- Floating Search Bar + Guided Search Helper + Plain-English Category Chips -->
     <header class="top-chrome">
       <div class="search-wrap">
         <form id="search-form" class="search-pill" autocomplete="off">
@@ -35,22 +35,22 @@
           <input
             id="search-input"
             type="text"
-            placeholder="What do you need? (coffee, tyres, trainers, M1 1AE...)"
-            aria-label="Search what you need, a brand, or a UK postcode"
+            placeholder="Search a need (coffee, tyres), brand, or UK postcode..."
+            aria-label="Search by need, brand, or UK postcode"
           />
           <button id="clear-search-btn" type="button" class="clear-btn hidden" aria-label="Clear search">&times;</button>
-          <button type="submit" class="go-btn">Go</button>
+          <button type="submit" class="go-btn">Search</button>
         </form>
 
-        <!-- Instant Smart Intent Dropdown -->
-        <div id="smart-dropdown" class="smart-dropdown hidden" role="listbox" aria-label="Quick matches"></div>
+        <!-- Guided Search Helper & Live Suggestions Dropdown -->
+        <div id="smart-dropdown" class="smart-dropdown hidden" role="listbox" aria-label="Search help and suggestions"></div>
       </div>
 
-      <!-- One-Tap "Right Now" Moments -->
-      <div id="moment-strip" class="moment-strip" role="group" aria-label="What do you need right now?"></div>
+      <!-- Plain-English Category Filter Strip -->
+      <div id="category-strip" class="moment-strip" role="group" aria-label="Filter deals by category"></div>
     </header>
 
-    <!-- Compact floating status pill (auto-updates with map view) -->
+    <!-- Compact floating status pill -->
     <div id="status-pill" class="status-pill" role="status" aria-live="polite">
       <span id="status-dot" class="status-dot loading"></span>
       <span id="status-text">Finding your location...</span>
@@ -58,51 +58,55 @@
 
     <!-- Tap-to-place local pin helper banner -->
     <div id="pick-banner" class="pick-banner hidden" role="status">
-      Tap the map to drop your local BLC deal
+      Tap anywhere on the map to add a local Blue Light Card business
       <button id="cancel-pick-btn" type="button">Cancel</button>
     </div>
 
-    <!-- Right-side compact map controls (GPS + Menu/Tools) -->
+    <!-- Right-side descriptive floating map controls -->
     <div class="right-fabs">
-      <button id="locate-btn" type="button" class="circle-fab" title="Go to my live GPS location" aria-label="Go to my live GPS location">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <button id="locate-btn" type="button" class="labeled-fab" title="Centre map on your live GPS location">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3.5" />
           <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
         </svg>
+        <span>My Location</span>
       </button>
-      <button id="tools-btn" type="button" class="circle-fab" title="Export to Google Maps or add local deals" aria-label="Export to Google Maps or add local deals">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 5v14M5 12h14" />
+      <button id="tools-btn" type="button" class="labeled-fab" title="Add local deals, export to Google Maps, or view help">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
         </svg>
+        <span>Add Deals / Help</span>
       </button>
     </div>
 
-    <!-- Bottom Swipeable "Deals in View" Strip (Unique, fast glanceable discovery!) -->
-    <section id="bottom-tray" class="bottom-tray" aria-label="Deals in view">
+    <!-- Bottom Swipeable Deals Overview Strip -->
+    <section id="bottom-tray" class="bottom-tray" aria-label="Deals currently visible on the map">
       <div class="tray-bar">
         <div class="tray-bar-left">
           <button id="tray-toggle-btn" type="button" class="tray-pill">
-            <span id="tray-title">0 deals here</span>
+            <span id="tray-title">0 deals on screen</span>
             <span id="tray-chevron" aria-hidden="true">&#9662;</span>
           </button>
           <button id="online-bridge-btn" type="button" class="online-bridge-pill">
-            <span id="online-bridge-text">Online deals</span> &rarr;
+            <span id="online-bridge-text">Browse online-only deals</span> &rarr;
           </button>
         </div>
-        <button id="quick-kml-btn" type="button" class="tray-ghost-btn" title="Export visible deals to Google My Maps (.kml)">
-          Google Maps KML
+        <button id="quick-kml-btn" type="button" class="tray-ghost-btn" title="Download visible map pins as a Google My Maps .kml file">
+          Save to Google Maps (.kml)
         </button>
       </div>
 
-      <div id="deal-carousel" class="deal-carousel" role="list" aria-label="Swipe through nearby deals"></div>
+      <div id="deal-carousel" class="deal-carousel" role="list" aria-label="Scroll through deals in view"></div>
     </section>
 
-    <!-- Focused Place Detail Sheet (opens when tapping any pin or carousel card) -->
+    <!-- Focused Place Detail Sheet -->
     <section id="place-card" class="place-sheet hidden" aria-label="Selected discount details">
       <div class="place-sheet-top">
         <div class="place-sheet-badges">
           <span id="card-saving" class="saving-pill">20% OFF</span>
-          <span id="card-cat" class="cat-badge">Food</span>
+          <span id="card-cat" class="cat-badge">Restaurants &amp; Pubs</span>
           <span id="card-dist" class="dist-label"></span>
         </div>
         <button id="card-close" type="button" class="close-x" aria-label="Close">&times;</button>
@@ -111,18 +115,18 @@
       <div id="card-offer" class="card-offer-box"></div>
       <p id="card-meta" class="card-meta"></p>
       <div class="card-actions">
-        <a id="card-gmaps" class="action-btn secondary" href="#" target="_blank" rel="noopener noreferrer">Google Maps</a>
+        <a id="card-gmaps" class="action-btn secondary" href="#" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
         <a id="card-blc" class="action-btn primary" href="#" target="_blank" rel="noopener noreferrer">Open Blue Light Card &rarr;</a>
       </div>
     </section>
 
-    <!-- Clean Slide-over Drawer (Online Deals + Add Local + Export) -->
+    <!-- Slide-over Drawer (Online Deals + Add Local / Export / Help) -->
     <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
-    <aside id="drawer" class="drawer hidden" aria-label="Online deals and tools">
+    <aside id="drawer" class="drawer hidden" aria-label="Online deals, add local deals, and help">
       <div class="drawer-header">
         <div class="drawer-tabs" role="tablist">
           <button type="button" class="dtab active" data-dtab="digital">Online &amp; All (<span id="dtab-digital-count">0</span>)</button>
-          <button type="button" class="dtab" data-dtab="tools">Add Local / Export</button>
+          <button type="button" class="dtab" data-dtab="tools">Add Local, Export &amp; Help</button>
         </div>
         <button id="drawer-close" type="button" class="close-x" aria-label="Close panel">&times;</button>
       </div>
@@ -132,9 +136,9 @@
         <div class="dpanel-toolbar">
           <input id="digital-search" type="search" class="clean-input" placeholder="Search 629 brands or needs (flights, glasses, ASOS...)" />
           <div id="digital-modes" class="seg-row">
-            <button type="button" class="seg-btn active" data-mode="all">All</button>
-            <button type="button" class="seg-btn" data-mode="digital">Online only</button>
-            <button type="button" class="seg-btn" data-mode="physical">In-store</button>
+            <button type="button" class="seg-btn active" data-mode="all">All Brands</button>
+            <button type="button" class="seg-btn" data-mode="digital">Online Only</button>
+            <button type="button" class="seg-btn" data-mode="physical">In-Store Chains</button>
             <button type="button" class="seg-btn" data-mode="favs">&#9733; Saved</button>
           </div>
           <div id="digital-cats" class="chip-wrap"></div>
@@ -142,31 +146,40 @@
         <div id="digital-list" class="card-list"></div>
       </div>
 
-      <!-- Drawer Panel 2: Export to Google Maps + Add Local BLC Deals -->
+      <!-- Drawer Panel 2: Help + Export to Google Maps + Add Local BLC Deals -->
       <div id="dpanel-tools" class="dpanel tools-scroll">
+        <section class="tool-block help-block">
+          <h3>How this map works</h3>
+          <ul class="help-list">
+            <li><strong>See deals on the map:</strong> Pan or zoom anywhere in the UK—the map automatically loads nearby Blue Light Card chains with the store name and deal summary printed right on the map.</li>
+            <li><strong>Search simply:</strong> Type a everyday need (like <code>coffee</code>, <code>tyres</code>, <code>hotels</code>, <code>trainers</code>), a brand (<code>Nando's</code>, <code>ASOS</code>), or a UK postcode/town (<code>M1 1AE</code>, <code>Bristol</code>).</li>
+            <li><strong>Redeeming a deal:</strong> Tap any store and hit <strong>Open Blue Light Card &rarr;</strong> to jump straight to your BLC app for the live code or virtual card.</li>
+          </ul>
+        </section>
+
         <section class="tool-block">
-          <h3>Load into Google Maps app</h3>
-          <p class="tool-copy">Export the <strong id="export-pin-count">0</strong> deals currently on screen as a colour-coded <code>.kml</code> file, upload it at <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">Google My Maps</a>, then toggle it inside Google Maps on your phone (<strong>You / Saved &rarr; Maps</strong>).</p>
+          <h3>Save these pins into your Google Maps app</h3>
+          <p class="tool-copy">Export the <strong id="export-pin-count">0</strong> deals currently on screen as a colour-coded <code>.kml</code> file, upload it once at <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">Google My Maps</a>, then open Google Maps on your phone &rarr; <strong>You / Saved &rarr; Maps</strong> to toggle the overlay anytime.</p>
           <div class="tool-btn-row">
-            <button id="btn-kml" type="button" class="action-btn primary">Export Google Maps (.kml)</button>
+            <button id="btn-kml" type="button" class="action-btn primary">Download Google Maps (.kml)</button>
             <button id="btn-geojson" type="button" class="action-btn secondary">.geojson</button>
             <button id="btn-csv" type="button" class="action-btn secondary">.csv</button>
           </div>
         </section>
 
         <section class="tool-block">
-          <h3>Add local &ldquo;Near You&rdquo; BLC spots</h3>
-          <p class="tool-copy">Drop a pin directly on the map or paste <code>Name | Postcode | Offer</code> lines from your BLC app.</p>
-          <button id="btn-pick-map" type="button" class="action-btn secondary full">Tap map to place a local pin</button>
+          <h3>Add local &ldquo;Near You&rdquo; independent deals</h3>
+          <p class="tool-copy">Independent local shops in the Blue Light Card app aren't published on the web. Drop a pin on the map or paste <code>Shop Name | Postcode | Deal</code> lines below to include them on your map and Google Maps export.</p>
+          <button id="btn-pick-map" type="button" class="action-btn secondary full">Tap the map to place a local pin</button>
 
           <form id="bulk-form" class="mini-form">
-            <textarea id="bulk-input" rows="3" class="clean-input" placeholder="Corner Roast | SW1E 5JL | 15% off coffee&#10;High St Barber | M1 2BZ | 20% off cuts"></textarea>
+            <textarea id="bulk-input" rows="3" class="clean-input" placeholder="Corner Roast Coffee | SW1E 5JL | 15% off hot drinks&#10;High St Barber | M1 2BZ | 20% off cuts"></textarea>
             <button id="bulk-btn" type="submit" class="action-btn primary full">Add Pasted Local Deals</button>
           </form>
 
           <form id="single-pin-form" class="mini-form hidden">
             <input id="sp-name" type="text" class="clean-input" placeholder="Business name" required />
-            <input id="sp-offer" type="text" class="clean-input" placeholder="Discount (e.g. 15% off)" required />
+            <input id="sp-offer" type="text" class="clean-input" placeholder="Discount (e.g. 15% off bill)" required />
             <input id="sp-lat" type="hidden" />
             <input id="sp-lon" type="hidden" />
             <button type="submit" class="action-btn primary full">Save Pin at Tapped Location</button>
@@ -176,10 +189,10 @@
         </section>
 
         <section class="tool-block">
-          <h3>Add any UK chain</h3>
+          <h3>Add a missing UK chain</h3>
           <form id="extra-brand-form" class="mini-form">
             <input id="eb-name" type="text" class="clean-input" placeholder="Chain name (e.g. Greggs)" required />
-            <input id="eb-offer" type="text" class="clean-input" placeholder="Offer summary" required />
+            <input id="eb-offer" type="text" class="clean-input" placeholder="Deal summary" required />
             <button type="submit" class="action-btn secondary full">Add &amp; Show on Map</button>
           </form>
         </section>

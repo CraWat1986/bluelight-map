@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Blue Light Map — Find Discounts Right Now</title>
+  <title>Blue Light Map — UK Discounts Overview</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b2545'/><circle cx='16' cy='14' r='5' fill='%2338bdf8'/><path d='M16 28s-8-6.2-8-14a8 8 0 1 1 16 0c0 7.8-8 14-8 14z' fill='none' stroke='white' stroke-width='2.4'/></svg>" />
-  <meta name="description" content="Intuitive UK Blue Light Card finder — filter by real-life moments, search plain-English needs like coffee, tyres, or hotels, explore live street deals, and export to Google Maps." />
+  <meta name="description" content="See Blue Light Card UK discounts directly on the map. Search by what you need, brand, or UK postcode, browse online-only deals, or export to Google Maps." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -373,15 +373,56 @@ body {
   cursor: pointer;
 }
 
-/* Floating Right Controls */
+/* Guided Search Helper (shown on focus before typing) */
+.search-help-header {
+  padding: 11px 14px 8px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  line-height: 1.45;
+}
+
+.search-help-header strong {
+  color: var(--ink);
+}
+
+.help-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px 12px;
+}
+
+.help-chip {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.help-chip:hover {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+/* Floating Right Descriptive Controls */
 .right-fabs {
   position: absolute;
   right: 14px;
-  bottom: max(195px, calc(env(safe-area-inset-bottom) + 185px));
+  bottom: max(206px, calc(env(safe-area-inset-bottom) + 196px));
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  align-items: flex-end;
+  gap: 8px;
   transition: bottom 0.2s ease;
 }
 
@@ -389,22 +430,80 @@ body {
   bottom: max(74px, calc(env(safe-area-inset-bottom) + 64px));
 }
 
-.circle-fab {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+.labeled-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
   backdrop-filter: blur(10px);
   color: var(--navy);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
   box-shadow: var(--shadow-lg);
-  display: grid;
-  place-items: center;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.circle-fab:hover {
+.labeled-fab:hover {
   background: var(--blue-soft);
+}
+
+/* Map hover deal preview popup */
+.maplibregl-popup.deal-hover-popup .maplibregl-popup-content {
+  padding: 8px 11px;
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+  font-family: "Inter", sans-serif;
+}
+
+.hover-card-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.hover-card-deal {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+  margin-top: 2px;
+}
+
+.hover-card-how {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.help-block {
+  background: var(--blue-soft);
+  border-color: rgba(29, 78, 216, 0.18);
+}
+
+.help-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-list code {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11.5px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 
 /* Swipeable Bottom Deals Carousel Tray */
@@ -1023,7 +1122,7 @@ body {
     <!-- Full-screen vector street map -->
     <div id="map" class="map-canvas" aria-label="Blue Light Card UK discount map"></div>
 
-    <!-- Floating Top Command Bar & Moment Strip -->
+    <!-- Floating Search Bar + Guided Search Helper + Plain-English Category Chips -->
     <header class="top-chrome">
       <div class="search-wrap">
         <form id="search-form" class="search-pill" autocomplete="off">
@@ -1036,22 +1135,22 @@ body {
           <input
             id="search-input"
             type="text"
-            placeholder="What do you need? (coffee, tyres, trainers, M1 1AE...)"
-            aria-label="Search what you need, a brand, or a UK postcode"
+            placeholder="Search a need (coffee, tyres), brand, or UK postcode..."
+            aria-label="Search by need, brand, or UK postcode"
           />
           <button id="clear-search-btn" type="button" class="clear-btn hidden" aria-label="Clear search">&times;</button>
-          <button type="submit" class="go-btn">Go</button>
+          <button type="submit" class="go-btn">Search</button>
         </form>
 
-        <!-- Instant Smart Intent Dropdown -->
-        <div id="smart-dropdown" class="smart-dropdown hidden" role="listbox" aria-label="Quick matches"></div>
+        <!-- Guided Search Helper & Live Suggestions Dropdown -->
+        <div id="smart-dropdown" class="smart-dropdown hidden" role="listbox" aria-label="Search help and suggestions"></div>
       </div>
 
-      <!-- One-Tap "Right Now" Moments -->
-      <div id="moment-strip" class="moment-strip" role="group" aria-label="What do you need right now?"></div>
+      <!-- Plain-English Category Filter Strip -->
+      <div id="category-strip" class="moment-strip" role="group" aria-label="Filter deals by category"></div>
     </header>
 
-    <!-- Compact floating status pill (auto-updates with map view) -->
+    <!-- Compact floating status pill -->
     <div id="status-pill" class="status-pill" role="status" aria-live="polite">
       <span id="status-dot" class="status-dot loading"></span>
       <span id="status-text">Finding your location...</span>
@@ -1059,51 +1158,55 @@ body {
 
     <!-- Tap-to-place local pin helper banner -->
     <div id="pick-banner" class="pick-banner hidden" role="status">
-      Tap the map to drop your local BLC deal
+      Tap anywhere on the map to add a local Blue Light Card business
       <button id="cancel-pick-btn" type="button">Cancel</button>
     </div>
 
-    <!-- Right-side compact map controls (GPS + Menu/Tools) -->
+    <!-- Right-side descriptive floating map controls -->
     <div class="right-fabs">
-      <button id="locate-btn" type="button" class="circle-fab" title="Go to my live GPS location" aria-label="Go to my live GPS location">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <button id="locate-btn" type="button" class="labeled-fab" title="Centre map on your live GPS location">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3.5" />
           <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
         </svg>
+        <span>My Location</span>
       </button>
-      <button id="tools-btn" type="button" class="circle-fab" title="Export to Google Maps or add local deals" aria-label="Export to Google Maps or add local deals">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 5v14M5 12h14" />
+      <button id="tools-btn" type="button" class="labeled-fab" title="Add local deals, export to Google Maps, or view help">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
         </svg>
+        <span>Add Deals / Help</span>
       </button>
     </div>
 
-    <!-- Bottom Swipeable "Deals in View" Strip (Unique, fast glanceable discovery!) -->
-    <section id="bottom-tray" class="bottom-tray" aria-label="Deals in view">
+    <!-- Bottom Swipeable Deals Overview Strip -->
+    <section id="bottom-tray" class="bottom-tray" aria-label="Deals currently visible on the map">
       <div class="tray-bar">
         <div class="tray-bar-left">
           <button id="tray-toggle-btn" type="button" class="tray-pill">
-            <span id="tray-title">0 deals here</span>
+            <span id="tray-title">0 deals on screen</span>
             <span id="tray-chevron" aria-hidden="true">&#9662;</span>
           </button>
           <button id="online-bridge-btn" type="button" class="online-bridge-pill">
-            <span id="online-bridge-text">Online deals</span> &rarr;
+            <span id="online-bridge-text">Browse online-only deals</span> &rarr;
           </button>
         </div>
-        <button id="quick-kml-btn" type="button" class="tray-ghost-btn" title="Export visible deals to Google My Maps (.kml)">
-          Google Maps KML
+        <button id="quick-kml-btn" type="button" class="tray-ghost-btn" title="Download visible map pins as a Google My Maps .kml file">
+          Save to Google Maps (.kml)
         </button>
       </div>
 
-      <div id="deal-carousel" class="deal-carousel" role="list" aria-label="Swipe through nearby deals"></div>
+      <div id="deal-carousel" class="deal-carousel" role="list" aria-label="Scroll through deals in view"></div>
     </section>
 
-    <!-- Focused Place Detail Sheet (opens when tapping any pin or carousel card) -->
+    <!-- Focused Place Detail Sheet -->
     <section id="place-card" class="place-sheet hidden" aria-label="Selected discount details">
       <div class="place-sheet-top">
         <div class="place-sheet-badges">
           <span id="card-saving" class="saving-pill">20% OFF</span>
-          <span id="card-cat" class="cat-badge">Food</span>
+          <span id="card-cat" class="cat-badge">Restaurants &amp; Pubs</span>
           <span id="card-dist" class="dist-label"></span>
         </div>
         <button id="card-close" type="button" class="close-x" aria-label="Close">&times;</button>
@@ -1112,18 +1215,18 @@ body {
       <div id="card-offer" class="card-offer-box"></div>
       <p id="card-meta" class="card-meta"></p>
       <div class="card-actions">
-        <a id="card-gmaps" class="action-btn secondary" href="#" target="_blank" rel="noopener noreferrer">Google Maps</a>
+        <a id="card-gmaps" class="action-btn secondary" href="#" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
         <a id="card-blc" class="action-btn primary" href="#" target="_blank" rel="noopener noreferrer">Open Blue Light Card &rarr;</a>
       </div>
     </section>
 
-    <!-- Clean Slide-over Drawer (Online Deals + Add Local + Export) -->
+    <!-- Slide-over Drawer (Online Deals + Add Local / Export / Help) -->
     <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
-    <aside id="drawer" class="drawer hidden" aria-label="Online deals and tools">
+    <aside id="drawer" class="drawer hidden" aria-label="Online deals, add local deals, and help">
       <div class="drawer-header">
         <div class="drawer-tabs" role="tablist">
           <button type="button" class="dtab active" data-dtab="digital">Online &amp; All (<span id="dtab-digital-count">0</span>)</button>
-          <button type="button" class="dtab" data-dtab="tools">Add Local / Export</button>
+          <button type="button" class="dtab" data-dtab="tools">Add Local, Export &amp; Help</button>
         </div>
         <button id="drawer-close" type="button" class="close-x" aria-label="Close panel">&times;</button>
       </div>
@@ -1133,9 +1236,9 @@ body {
         <div class="dpanel-toolbar">
           <input id="digital-search" type="search" class="clean-input" placeholder="Search 629 brands or needs (flights, glasses, ASOS...)" />
           <div id="digital-modes" class="seg-row">
-            <button type="button" class="seg-btn active" data-mode="all">All</button>
-            <button type="button" class="seg-btn" data-mode="digital">Online only</button>
-            <button type="button" class="seg-btn" data-mode="physical">In-store</button>
+            <button type="button" class="seg-btn active" data-mode="all">All Brands</button>
+            <button type="button" class="seg-btn" data-mode="digital">Online Only</button>
+            <button type="button" class="seg-btn" data-mode="physical">In-Store Chains</button>
             <button type="button" class="seg-btn" data-mode="favs">&#9733; Saved</button>
           </div>
           <div id="digital-cats" class="chip-wrap"></div>
@@ -1143,31 +1246,40 @@ body {
         <div id="digital-list" class="card-list"></div>
       </div>
 
-      <!-- Drawer Panel 2: Export to Google Maps + Add Local BLC Deals -->
+      <!-- Drawer Panel 2: Help + Export to Google Maps + Add Local BLC Deals -->
       <div id="dpanel-tools" class="dpanel tools-scroll">
+        <section class="tool-block help-block">
+          <h3>How this map works</h3>
+          <ul class="help-list">
+            <li><strong>See deals on the map:</strong> Pan or zoom anywhere in the UK—the map automatically loads nearby Blue Light Card chains with the store name and deal summary printed right on the map.</li>
+            <li><strong>Search simply:</strong> Type a everyday need (like <code>coffee</code>, <code>tyres</code>, <code>hotels</code>, <code>trainers</code>), a brand (<code>Nando's</code>, <code>ASOS</code>), or a UK postcode/town (<code>M1 1AE</code>, <code>Bristol</code>).</li>
+            <li><strong>Redeeming a deal:</strong> Tap any store and hit <strong>Open Blue Light Card &rarr;</strong> to jump straight to your BLC app for the live code or virtual card.</li>
+          </ul>
+        </section>
+
         <section class="tool-block">
-          <h3>Load into Google Maps app</h3>
-          <p class="tool-copy">Export the <strong id="export-pin-count">0</strong> deals currently on screen as a colour-coded <code>.kml</code> file, upload it at <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">Google My Maps</a>, then toggle it inside Google Maps on your phone (<strong>You / Saved &rarr; Maps</strong>).</p>
+          <h3>Save these pins into your Google Maps app</h3>
+          <p class="tool-copy">Export the <strong id="export-pin-count">0</strong> deals currently on screen as a colour-coded <code>.kml</code> file, upload it once at <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">Google My Maps</a>, then open Google Maps on your phone &rarr; <strong>You / Saved &rarr; Maps</strong> to toggle the overlay anytime.</p>
           <div class="tool-btn-row">
-            <button id="btn-kml" type="button" class="action-btn primary">Export Google Maps (.kml)</button>
+            <button id="btn-kml" type="button" class="action-btn primary">Download Google Maps (.kml)</button>
             <button id="btn-geojson" type="button" class="action-btn secondary">.geojson</button>
             <button id="btn-csv" type="button" class="action-btn secondary">.csv</button>
           </div>
         </section>
 
         <section class="tool-block">
-          <h3>Add local &ldquo;Near You&rdquo; BLC spots</h3>
-          <p class="tool-copy">Drop a pin directly on the map or paste <code>Name | Postcode | Offer</code> lines from your BLC app.</p>
-          <button id="btn-pick-map" type="button" class="action-btn secondary full">Tap map to place a local pin</button>
+          <h3>Add local &ldquo;Near You&rdquo; independent deals</h3>
+          <p class="tool-copy">Independent local shops in the Blue Light Card app aren't published on the web. Drop a pin on the map or paste <code>Shop Name | Postcode | Deal</code> lines below to include them on your map and Google Maps export.</p>
+          <button id="btn-pick-map" type="button" class="action-btn secondary full">Tap the map to place a local pin</button>
 
           <form id="bulk-form" class="mini-form">
-            <textarea id="bulk-input" rows="3" class="clean-input" placeholder="Corner Roast | SW1E 5JL | 15% off coffee&#10;High St Barber | M1 2BZ | 20% off cuts"></textarea>
+            <textarea id="bulk-input" rows="3" class="clean-input" placeholder="Corner Roast Coffee | SW1E 5JL | 15% off hot drinks&#10;High St Barber | M1 2BZ | 20% off cuts"></textarea>
             <button id="bulk-btn" type="submit" class="action-btn primary full">Add Pasted Local Deals</button>
           </form>
 
           <form id="single-pin-form" class="mini-form hidden">
             <input id="sp-name" type="text" class="clean-input" placeholder="Business name" required />
-            <input id="sp-offer" type="text" class="clean-input" placeholder="Discount (e.g. 15% off)" required />
+            <input id="sp-offer" type="text" class="clean-input" placeholder="Discount (e.g. 15% off bill)" required />
             <input id="sp-lat" type="hidden" />
             <input id="sp-lon" type="hidden" />
             <button type="submit" class="action-btn primary full">Save Pin at Tapped Location</button>
@@ -1177,10 +1289,10 @@ body {
         </section>
 
         <section class="tool-block">
-          <h3>Add any UK chain</h3>
+          <h3>Add a missing UK chain</h3>
           <form id="extra-brand-form" class="mini-form">
             <input id="eb-name" type="text" class="clean-input" placeholder="Chain name (e.g. Greggs)" required />
-            <input id="eb-offer" type="text" class="clean-input" placeholder="Offer summary" required />
+            <input id="eb-offer" type="text" class="clean-input" placeholder="Deal summary" required />
             <button type="submit" class="action-btn secondary full">Add &amp; Show on Map</button>
           </form>
         </section>
@@ -4093,57 +4205,70 @@ ${folderBlocks.join("\n")}
 
   const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/bright";
 
-  // Real-life UK key-worker moments (intuitive alternative to dry directory categories!)
-  const MOMENTS = [
-    { id: "all", label: "Everything", digitalCat: "all" },
-    { id: "shift-fuel", label: "Shift Fuel", digitalCat: "food-delivery", subcategories: ["Coffee & Food on the Go", "Takeaway"] },
-    { id: "dinner", label: "Dinner & Pubs", digitalCat: "food-delivery", subcategories: ["Casual Dining", "Pubs & Carvery"] },
-    { id: "weekly-shop", label: "Weekly Shop", digitalCat: "food-delivery", categories: ["supermarkets"] },
-    { id: "car", label: "Car & Commute", digitalCat: "travel", categories: ["motoring"] },
-    { id: "days-off", label: "Days Off", digitalCat: "travel", categories: ["leisure"] },
-    { id: "high-street", label: "High Street & Tech", digitalCat: "tech", categories: ["retail"] },
-    { id: "flash-card", label: "Flash Card Only", digitalCat: "all", flashOnly: true },
+  // Plain, descriptive UK category filters (no jargon!)
+  const FILTERS = [
+    { id: "all", label: "All Deals", digitalCat: "all" },
+    { id: "coffee-takeaway", label: "Coffee & Takeaway", digitalCat: "food-delivery", subcategories: ["Coffee & Food on the Go", "Takeaway"] },
+    { id: "restaurants-pubs", label: "Restaurants & Pubs", digitalCat: "food-delivery", subcategories: ["Casual Dining", "Pubs & Carvery"] },
+    { id: "supermarkets", label: "Supermarkets", digitalCat: "food-delivery", categories: ["supermarkets"] },
+    { id: "high-street", label: "High Street & Shops", digitalCat: "fashion-online", categories: ["retail"] },
+    { id: "leisure", label: "Cinemas, Gyms & Hotels", digitalCat: "travel", categories: ["leisure"] },
+    { id: "motoring", label: "Fuel, MOT & Tyres", digitalCat: "travel", categories: ["motoring"] },
+    { id: "in-store-only", label: "Show Card In-Store", digitalCat: "all", inStoreOnly: true },
   ];
 
-  // Plain-English everyday need synonyms -> matched brands/categories/keywords
-  const NEED_SYNONYMS = {
-    coffee: { label: "Coffee & Cafes", keywords: ["starbucks", "costa", "caffe nero", "caffè nero", "pret", "tim hortons", "nespresso", "hotel chocolat", "krispy kreme"], digitalCat: "food-delivery" },
-    lunch: { label: "Quick Lunch & Bites", keywords: ["pret", "wasabi", "starbucks", "kfc", "burger king", "five guys", "wingstop", "popeyes", "marks & spencer", "tesco", "sainsbury", "boots"], digitalCat: "food-delivery" },
-    pizza: { label: "Pizza", keywords: ["pizza", "domino", "papa john", "prezzo", "ask italian", "zizzi", "bella italia"], digitalCat: "food-delivery" },
-    burger: { label: "Burgers & Chicken", keywords: ["five guys", "burger king", "kfc", "popeyes", "wingstop", "nando", "frankie"], digitalCat: "food-delivery" },
-    pub: { label: "Pubs & Carvery", keywords: ["greene king", "marston", "harvester", "toby carvery", "chef & brewer", "flaming grill", "sizzling", "ember", "beefeater", "hungry horse"], digitalCat: "food-delivery" },
-    food: { label: "Food & Dining", moment: "dinner", digitalCat: "food-delivery" },
-    groceries: { label: "Supermarkets & Groceries", moment: "weekly-shop", digitalCat: "food-delivery" },
-    supermarket: { label: "Supermarkets", moment: "weekly-shop", digitalCat: "food-delivery" },
-    tyres: { label: "Tyres, MOT & Car Service", keywords: ["kwik fit", "ats", "national tyres", "protyre", "just tyres", "halfords", "euro car", "gsf"], digitalCat: "travel" },
-    mot: { label: "MOT & Car Servicing", keywords: ["kwik fit", "halfords", "ats", "protyre", "national tyres"], digitalCat: "travel" },
-    fuel: { label: "Fuel & Petrol", keywords: ["esso"], digitalCat: "travel" },
-    petrol: { label: "Fuel & Petrol", keywords: ["esso"], digitalCat: "travel" },
-    car: { label: "Car & Motoring", moment: "car", digitalCat: "travel" },
-    cinema: { label: "Cinema Tickets", keywords: ["odeon", "cineworld", "vue", "picturehouse", "showcase", "the light"], digitalCat: "travel" },
-    film: { label: "Cinema Tickets", keywords: ["odeon", "cineworld", "vue", "picturehouse", "showcase", "the light"], digitalCat: "travel" },
-    gym: { label: "Gyms & Fitness", keywords: ["puregym", "the gym", "nuffield", "bannatyne", "gymshark", "gym king", "peloton", "myprotein"], digitalCat: "fashion-online" },
-    hotel: { label: "Hotels & Stays", keywords: ["premier inn", "travelodge", "hilton", "best western", "malmaison", "booking", "hotels.com", "airbnb", "expedia"], digitalCat: "travel" },
-    holiday: { label: "Holidays & Flights", keywords: ["tui", "jet2", "easyjet", "british airways", "virgin", "booking", "expedia", "haven", "butlin", "parkdean", "hoseasons", "loveholidays"], digitalCat: "travel" },
-    flights: { label: "Flights & Airport Parking", keywords: ["british airways", "virgin atlantic", "ryanair", "qatar", "turkish", "airport parking", "holiday extras", "purple parking"], digitalCat: "travel" },
-    train: { label: "Trains & Railcards", keywords: ["trainpal", "railcard", "eurostar", "national express", "omio"], digitalCat: "travel" },
-    trainers: { label: "Trainers & Footwear", keywords: ["jd sports", "nike", "adidas", "schuh", "clarks", "foot locker", "footasylum", "office", "skechers", "vans", "new balance", "dr. martens", "size?", "offspring"], digitalCat: "fashion-online" },
-    shoes: { label: "Shoes & Boots", keywords: ["clarks", "schuh", "office", "dune", "kurt geiger", "pavers", "dr. martens", "timberland", "charles clinkard", "jones", "jd sports"], digitalCat: "fashion-online" },
-    clothes: { label: "Fashion & Clothing", keywords: ["new look", "primark", "next", "zara", "h&m", "river island", "matalan", "tk maxx", "asos", "boohoo", "mango", "superdry"], digitalCat: "fashion-online" },
-    diy: { label: "DIY, Tools & Garden", keywords: ["b&q", "screwfix", "wickes", "homebase", "travis perkins", "brewers", "topps tiles", "dunelm", "the range"], digitalCat: "home-gifts" },
-    tech: { label: "Tech, Laptops & Phones", keywords: ["currys", "apple", "samsung", "dell", "hp", "lenovo", "ao", "dyson", "shark", "ninja", "bose", "sony", "ee", "o2", "vodafone", "three"], digitalCat: "tech" },
-    laptop: { label: "Laptops & Tech", keywords: ["currys", "apple", "dell", "hp", "lenovo", "laptops direct", "samsung", "ao"], digitalCat: "tech" },
-    phone: { label: "Mobile Plans & Phones", keywords: ["ee", "o2", "vodafone", "three", "carphone", "apple", "samsung", "id mobile", "mobiles.co.uk"], digitalCat: "tech" },
-    flowers: { label: "Flowers & Gifts", keywords: ["bloom & wild", "interflora", "appleyard", "prestige flowers", "eflorist", "bunches", "serenata", "moonpig", "funky pigeon", "notonthehighstreet"], digitalCat: "home-gifts" },
-    gifts: { label: "Gifts, Cards & Treats", keywords: ["moonpig", "funky pigeon", "notonthehighstreet", "buyagift", "virgin experience", "red letter", "hotel chocolat", "pandora", "oliver bonas", "card factory", "etsy"], digitalCat: "home-gifts" },
-    glasses: { label: "Glasses & Opticians", keywords: ["vision express", "glasses direct", "boots", "ray-ban", "sunglass hut", "oakley", "feel good contacts", "lenstore"], digitalCat: "beauty-health" },
-    beauty: { label: "Health, Beauty & Fragrance", keywords: ["boots", "superdrug", "sephora", "space nk", "lush", "the body shop", "rituals", "the perfume shop", "the fragrance shop", "lookfantastic", "cult beauty"], digitalCat: "beauty-health" },
-    pets: { label: "Pets & Supplies", keywords: ["pets at home", "zooplus", "forthglade", "pooch & mutt", "lily's kitchen", "pet drugs", "yumove"], digitalCat: "home-gifts" },
-    toys: { label: "Toys & Kids", keywords: ["smyths", "the entertainer", "lego", "hamleys", "disney", "hobbycraft", "jellycat", "tonies", "jojo maman"], digitalCat: "home-gifts" },
-    camping: { label: "Outdoor & Camping", keywords: ["go outdoors", "blacks", "millets", "mountain warehouse", "cotswold outdoor", "decathlon", "regatta", "trespass", "the north face", "tentbox"], digitalCat: "fashion-online" },
-    bike: { label: "Bikes & Cycling", keywords: ["halfords", "evans cycles", "decathlon", "tredz"], digitalCat: "fashion-online" },
-    delivery: { label: "Food Delivery & Meal Kits", keywords: ["deliveroo", "just eat", "uber eats", "hellofresh", "gousto", "ocado", "gopuff", "domino", "papa john"], digitalCat: "food-delivery" },
-  };
+  // Product & Need -> Recommended UK Blue Light Card stores (both physical & online!)
+  const PRODUCT_RECOMMENDATIONS = [
+    { triggers: ["air fryer", "airfryer", "kettle", "toaster", "blender", "cookware", "pan", "pots", "kitchen appliance", "slow cooker"], label: "Air Fryers & Kitchen Gear", keywords: ["ninja", "currys", "argos", "ao", "lakeland", "procook", "john lewis", "very", "dunelm", "the range", "sage", "appliances direct"], digitalCat: "tech" },
+    { triggers: ["coffee machine", "espresso", "coffee pods"], label: "Coffee Machines & Pods", keywords: ["nespresso", "sage", "currys", "argos", "ao", "john lewis", "lakeland", "very"], digitalCat: "tech" },
+    { triggers: ["vacuum", "hoover", "cordless vacuum", "carpet cleaner"], label: "Vacuums & Floorcare", keywords: ["shark", "dyson", "vax", "eufy", "currys", "ao", "argos", "john lewis", "very"], digitalCat: "tech" },
+    { triggers: ["washing machine", "fridge", "freezer", "dishwasher", "tumble dryer", "oven", "microwave", "appliance"], label: "Home Appliances", keywords: ["ao", "currys", "beko", "lg", "samsung", "marks electrical", "appliances direct", "john lewis", "argos", "very", "hughes"], digitalCat: "tech" },
+    { triggers: ["tv", "television", "oled", "soundbar", "speaker", "headphones", "earbuds", "audio"], label: "TVs, Headphones & Audio", keywords: ["currys", "samsung", "sony", "bose", "jbl", "sonos", "lg", "ao", "argos", "john lewis", "very", "apple", "hughes"], digitalCat: "tech" },
+    { triggers: ["laptop", "macbook", "chromebook", "pc", "computer", "monitor", "tablet", "ipad", "printer", "ink"], label: "Laptops, Tablets & Tech", keywords: ["currys", "apple", "dell", "hp", "lenovo", "acer", "samsung", "laptops direct", "ao", "argos", "john lewis", "very", "cartridge people"], digitalCat: "tech" },
+    { triggers: ["iphone", "phone", "smartphone", "mobile", "sim", "airtime", "phone case"], label: "Phones, SIM Plans & Cases", keywords: ["ee", "o2", "vodafone", "three", "carphone warehouse", "apple", "samsung", "id mobile", "mobiles.co.uk", "currys", "casetify", "burga", "musicmagpie"], digitalCat: "tech" },
+    { triggers: ["playstation", "ps5", "xbox", "nintendo", "gaming", "video game", "controller"], label: "Gaming & Consoles", keywords: ["playstation", "game", "cdkeys", "currys", "argos", "very", "smyths toys", "john lewis"], digitalCat: "tech" },
+    { triggers: ["broadband", "wifi", "internet", "vpn", "energy", "gas", "electric"], label: "Broadband, VPN & Bills", keywords: ["virgin media", "ee", "vodafone", "british gas", "nordvpn", "surfshark"], digitalCat: "tech" },
+    { triggers: ["mattress", "bed", "duvet", "bedding", "pillow"], label: "Mattresses, Beds & Bedding", keywords: ["simba sleep", "emma", "bensons for beds", "dusk", "dunelm", "john lewis", "wayfair", "very", "argos", "the white company", "noa & nani"], digitalCat: "home-gifts" },
+    { triggers: ["sofa", "couch", "furniture", "table", "chair", "wardrobe", "desk", "bookshelf"], label: "Sofas & Furniture", keywords: ["sofa club", "furniture village", "furniture123", "wayfair", "dunelm", "john lewis", "cotswold company", "roseland furniture", "la redoute", "argos", "very", "the range"], digitalCat: "home-gifts" },
+    { triggers: ["paint", "wallpaper", "decorating", "blinds", "rug", "tiles", "lighting", "lamp", "radiator", "bathroom"], label: "Decorating, Paint & Home", keywords: ["b&q", "wickes", "brewers", "homebase", "topps tiles", "blinds 2go", "ruggable", "i love wallpaper", "lighting direct", "plumbworld", "best heating", "dunelm", "the range"], digitalCat: "home-gifts" },
+    { triggers: ["drill", "tools", "diy", "timber", "screws", "shed", "garden", "plants", "lawnmower", "bbq", "pizza oven"], label: "DIY, Tools & Garden", keywords: ["b&q", "screwfix", "wickes", "homebase", "travis perkins", "ooni", "the range", "gardening express", "thompson & morgan", "j. parker", "aosom", "vonhaus"], digitalCat: "home-gifts" },
+    { triggers: ["running shoes", "trainers", "sneakers", "football boots", "gym shoes"], label: "Trainers & Running Shoes", keywords: ["jd sports", "nike", "adidas", "new balance", "hoka", "on running", "asics", "sportsshoes", "sports direct", "decathlon", "schuh", "foot locker", "footasylum", "office", "size?", "offspring", "skechers", "vans", "converse", "reebok", "puma", "asos"], digitalCat: "fashion-online" },
+    { triggers: ["boots", "shoes", "sandals", "heels", "loafers", "footwear", "crocs", "uggs", "wellies"], label: "Shoes & Boots", keywords: ["clarks", "schuh", "dr. martens", "timberland", "office", "dune london", "kurt geiger", "pavers", "charles clinkard", "jones bootmaker", "crocs", "ugg", "birkenstock", "fitflop", "kickers", "asos", "next", "john lewis"], digitalCat: "fashion-online" },
+    { triggers: ["coat", "jacket", "waterproof", "fleece", "outdoor", "hiking", "camping", "tent", "sleeping bag", "dryrobe"], label: "Coats, Outdoor & Camping", keywords: ["go outdoors", "blacks", "millets", "mountain warehouse", "cotswold outdoor", "the north face", "berghaus", "regatta", "craghoppers", "trespass", "tog24", "decathlon", "dryrobe", "tentbox", "fatface", "seasalt"], digitalCat: "fashion-online" },
+    { triggers: ["suit", "shirt", "tie", "menswear", "tuxedo", "wedding suit"], label: "Suits & Menswear", keywords: ["moss", "charles tyrwhitt", "hawes & curtis", "suit direct", "next", "marks & spencer", "ted baker", "paul smith", "burton", "mainline menswear", "flannels", "john lewis"], digitalCat: "fashion-online" },
+    { triggers: ["gymwear", "leggings", "sportswear", "activewear", "tracksuit", "gym"], label: "Gymwear & Fitness", keywords: ["gymshark", "gym king", "lululemon", "sweaty betty", "adanola", "tala", "aybl", "jd sports", "nike", "adidas", "under armour", "decathlon", "puregym", "the gym group", "nuffield health", "bannatyne", "peloton"], digitalCat: "fashion-online" },
+    { triggers: ["jeans", "dress", "clothes", "clothing", "jumper", "hoodie", "fashion", "lingerie", "pyjamas", "underwear"], label: "Clothes & Fashion", keywords: ["new look", "primark", "next", "zara", "h&m", "river island", "matalan", "tk maxx", "levi", "marks & spencer", "asos", "boohoo", "mango", "superdry", "monsoon", "hobbs", "white stuff", "fatface", "boux avenue", "ann summers", "lounge", "boden", "very"], digitalCat: "fashion-online" },
+    { triggers: ["perfume", "aftershave", "cologne", "fragrance"], label: "Perfume & Aftershave", keywords: ["the perfume shop", "the fragrance shop", "boots", "superdrug", "sephora", "space nk", "lookfantastic", "allbeauty", "jo malone", "penhaligon", "molton brown", "john lewis", "selfridges", "harvey nichols"], digitalCat: "beauty-health" },
+    { triggers: ["makeup", "skincare", "beauty", "cosmetics", "moisturiser", "serum", "shampoo"], label: "Makeup, Skincare & Beauty", keywords: ["boots", "superdrug", "sephora", "space nk", "lookfantastic", "cult beauty", "allbeauty", "charlotte tilbury", "clarins", "clinique", "elemis", "mac cosmetics", "no7", "lush", "the body shop", "rituals", "neal's yard", "liz earle"], digitalCat: "beauty-health" },
+    { triggers: ["hair straighteners", "hair dryer", "curler", "airwrap", "toothbrush", "shaver", "razor"], label: "Hair & Personal Electricals", keywords: ["ghd", "dyson", "shark", "boots", "superdrug", "lookfantastic", "currys", "oral-b", "philips", "braun", "argos", "john lewis"], digitalCat: "beauty-health" },
+    { triggers: ["watch", "ring", "necklace", "bracelet", "earrings", "jewellery", "jewelry", "smartwatch", "garmin"], label: "Watches & Jewellery", keywords: ["goldsmiths", "beaverbrooks", "h. samuel", "ernest jones", "pandora", "swarovski", "chisholm hunter", "garmin", "abbott lyon", "monica vinader", "missoma", "astrid & miyu", "clogau", "argento", "john lewis"], digitalCat: "fashion-online" },
+    { triggers: ["glasses", "sunglasses", "opticians", "contact lenses", "eye test"], label: "Glasses, Sunglasses & Lenses", keywords: ["vision express", "glasses direct", "boots", "ray-ban", "sunglass hut", "oakley", "feel good contacts", "lenstore"], digitalCat: "beauty-health" },
+    { triggers: ["suitcase", "luggage", "backpack", "bag", "handbag", "rucksack"], label: "Suitcases, Bags & Luggage", keywords: ["antler", "american tourister", "it luggage", "aerolite", "radley", "osprey london", "aspinal", "michael kors", "kate spade", "tk maxx", "john lewis", "argos", "matalan"], digitalCat: "travel" },
+    { triggers: ["pram", "pushchair", "buggy", "car seat", "baby", "maternity", "cot", "nappies"], label: "Baby, Prams & Maternity", keywords: ["maxi-cosi", "ickle bubba", "jojo maman", "natural baby shower", "my 1st years", "scandiborn", "boots", "argos", "john lewis", "next", "matalan", "tu clothing", "seraphine"], digitalCat: "home-gifts" },
+    { triggers: ["lego", "toys", "board game", "jellycat", "kids", "craft", "art supplies", "stationery"], label: "Toys, LEGO & Crafts", keywords: ["smyths toys", "the entertainer", "lego", "hamleys", "disney store", "hobbycraft", "ryman", "jellycat", "tonies", "early learning", "argos", "john lewis", "menkind"], digitalCat: "home-gifts" },
+    { triggers: ["dog food", "cat food", "pet", "puppy", "kitten", "flea", "dog bed"], label: "Pet Food & Supplies", keywords: ["pets at home", "zooplus", "forthglade", "pooch & mutt", "lily's kitchen", "pet drugs online", "yumove", "tesco", "sainsbury", "asda", "morrisons"], digitalCat: "home-gifts" },
+    { triggers: ["flowers", "bouquet", "birthday card", "gift", "present", "chocolate", "hamper", "photo book", "mug"], label: "Flowers, Cards & Gifts", keywords: ["bloom & wild", "interflora", "appleyard flowers", "prestige flowers", "eflorist", "bunches", "moonpig", "funky pigeon", "notonthehighstreet", "card factory", "hotel chocolat", "lindt", "thorntons", "oliver bonas", "photobox", "snapfish", "buyagift", "virgin experience", "red letter days", "etsy"], digitalCat: "home-gifts" },
+    { triggers: ["tyres", "tire", "mot", "car service", "brakes", "car battery", "wipers", "oil", "dash cam", "car parts"], label: "Tyres, MOT & Car Parts", keywords: ["kwik fit", "halfords", "ats euromaster", "national tyres", "protyre", "just tyres", "euro car parts", "gsf car parts", "nextbase", "autodoc"], digitalCat: "travel" },
+    { triggers: ["fuel", "petrol", "diesel"], label: "Fuel & Petrol Stations", keywords: ["esso"], digitalCat: "travel" },
+    { triggers: ["bike", "bicycle", "e-bike", "cycling", "helmet"], label: "Bikes & Cycling", keywords: ["halfords", "evans cycles", "decathlon", "tredz", "go outdoors"], digitalCat: "fashion-online" },
+    { triggers: ["protein", "creatine", "vitamins", "supplements", "huel", "pharmacy"], label: "Protein, Vitamins & Health", keywords: ["myprotein", "huel", "bulk", "the protein works", "bodybuilding warehouse", "holland & barrett", "vitabiotics", "healthspan", "boots", "superdrug", "pharmacy2u"], digitalCat: "beauty-health" },
+    { triggers: ["coffee", "latte", "cappuccino", "cafe", "tea", "cake", "doughnut", "cookie"], label: "Coffee & Cafes", keywords: ["starbucks", "costa", "caffè nero", "caffe nero", "pret", "tim hortons", "krispy kreme", "millie's cookies", "hotel chocolat", "nespresso"], digitalCat: "food-delivery" },
+    { triggers: ["pizza", "takeaway", "delivery", "dinner", "lunch", "burger", "chicken", "sushi", "thai", "italian", "wine"], label: "Food, Takeaway & Restaurants", keywords: ["wagamama", "nando", "pizzaexpress", "pizza hut", "domino", "papa john", "five guys", "kfc", "burger king", "wingstop", "popeyes", "prezzo", "ask italian", "zizzi", "bella italia", "bill's", "pho", "yo! sushi", "wasabi", "deliveroo", "just eat", "uber eats", "hellofresh", "gousto", "laithwaites"], digitalCat: "food-delivery" },
+    { triggers: ["pub", "carvery", "roast", "beer", "drinks"], label: "Pubs & Carvery", keywords: ["greene king", "marston", "harvester", "toby carvery", "chef & brewer", "flaming grill", "sizzling", "ember inns", "beefeater", "hungry horse", "perfectdraft"], digitalCat: "food-delivery" },
+    { triggers: ["groceries", "supermarket", "food shop", "weekly shop"], label: "Supermarkets & Groceries", keywords: ["tesco", "sainsbury", "asda", "marks & spencer", "morrisons", "waitrose", "iceland", "co-op", "farmfoods", "costco", "b&m", "ocado", "abel & cole", "gopuff"], digitalCat: "food-delivery" },
+    { triggers: ["cinema", "film", "movie", "bowling", "theme park", "zoo", "tickets", "concert", "theatre", "day out"], label: "Cinema, Tickets & Days Out", keywords: ["odeon", "cineworld", "vue", "picturehouse", "showcase", "the light", "hollywood bowl", "lane7", "alton towers", "thorpe park", "legoland", "chessington", "sea life", "london zoo", "chester zoo", "warwick castle", "go ape", "ticketmaster", "groupon", "wowcher"], digitalCat: "travel" },
+    { triggers: ["hotel", "stay", "holiday", "flight", "airport parking", "car hire", "car rental", "train", "ferry", "cruise"], label: "Hotels, Holidays & Travel", keywords: ["premier inn", "travelodge", "hilton", "best western", "malmaison", "booking.com", "airbnb", "hotels.com", "expedia", "tui", "jet2holidays", "easyjet holidays", "british airways", "virgin atlantic", "ryanair", "eurostar", "trainpal", "railcard", "national express", "enterprise", "avis", "europcar", "sixt", "holiday extras", "haven", "butlin", "parkdean", "hoseasons"], digitalCat: "travel" },
+  ];
+
+  // Quick one-tap chips shown in the Search Helper when focusing the search box
+  const SEARCH_HELPER_PRODUCTS = [
+    "Coffee", "Air Fryer", "Running Shoes", "TV & Headphones", "Perfume",
+    "MOT & Tyres", "Sofa & Mattress", "Paint & DIY", "Hotels", "Cinema",
+    "Flowers & Gifts", "Dog Food", "Laptop", "Pizza", "Pub Food"
+  ];
+  const SEARCH_HELPER_BRANDS = [
+    "Nando's", "Starbucks", "Wagamama", "Tesco", "Halfords", "Kwik Fit", "ASOS", "Dyson"
+  ];
 
   const UK_CITY_PRESETS = {
     london: { lat: 51.5074, lon: -0.1278, label: "London" },
@@ -4181,8 +4306,8 @@ ${folderBlocks.join("\n")}
     compiledBrands: [],
     allBrands: [],
     digitalCategories: {},
-    activeMoment: "all",
-    needFilter: null, // { label, keywords }
+    activeFilter: "all",
+    activeRecommendation: null, // { label, query, keywords, digitalCat }
     textFilter: "",
     digitalSearch: "",
     digitalMode: "all",
@@ -4201,6 +4326,7 @@ ${folderBlocks.join("\n")}
   };
 
   let map;
+  let hoverPopup;
   let gpsMarker;
   let gpsWatchId = null;
 
@@ -4209,7 +4335,7 @@ ${folderBlocks.join("\n")}
     searchInput: document.getElementById("search-input"),
     clearSearchBtn: document.getElementById("clear-search-btn"),
     smartDropdown: document.getElementById("smart-dropdown"),
-    momentStrip: document.getElementById("moment-strip"),
+    categoryStrip: document.getElementById("category-strip"),
     statusPill: document.getElementById("status-pill"),
     statusDot: document.getElementById("status-dot"),
     statusText: document.getElementById("status-text"),
@@ -4312,39 +4438,77 @@ ${folderBlocks.join("\n")}
     el.statusText.textContent = text;
   }
 
-  // Extract punchy headline saving badge from any offer string
+  // Concise deal overview printed directly under each store name on the map!
+  function buildShortMapDeal(offer, redemption) {
+    const s = String(offer || "").trim();
+    const pct = s.match(/(\d+(?:\.\d+)?%)/);
+    const gbp = s.match(/(£\d+(?:\.\d+)?)/);
+    if (redemption === "shopping-card") {
+      return pct ? `${pct[1]} Shopping Card` : "Shopping Card deal";
+    }
+    if (redemption === "fuel-card") return "Fuel Card savings";
+    if (pct) {
+      if (/food/i.test(s)) return `${pct[1]} off food`;
+      if (/bill|order/i.test(s)) return `${pct[1]} off bill`;
+      if (/mot|servic/i.test(s)) return `${pct[1]} off MOT/service`;
+      if (/sim|airtime|plan/i.test(s)) return `${pct[1]} off plans`;
+      if (/membership/i.test(s)) return `${pct[1]} off gym`;
+      if (/full price/i.test(s)) return `${pct[1]} off full price`;
+      return `${pct[1]} off`;
+    }
+    if (gbp) {
+      if (/servic/i.test(s)) return `${gbp[1]} off servicing`;
+      if (/tyre/i.test(s)) return `${gbp[1]} off tyres`;
+      if (/holiday/i.test(s)) return `${gbp[1]} off holidays`;
+      return `${gbp[1]} off`;
+    }
+    if (/cinema/i.test(s)) return "Cinema vouchers";
+    if (/hotel/i.test(s)) return "Hotel savings";
+    return s.length > 24 ? s.slice(0, 22).trim() + "…" : s;
+  }
+
   function extractSavingBadge(offer, redemption) {
     const text = String(offer || "");
     const pct = text.match(/(\d+(?:\.\d+)?%)/);
     const gbp = text.match(/(£\d+(?:\.\d+)?)/);
     if (redemption === "shopping-card") {
-      return { text: pct ? `${pct[1]} CARD` : "SHOP CARD", cls: "card-type" };
+      return { text: pct ? `${pct[1]} CARD` : "SHOPPING CARD", cls: "card-type" };
     }
-    if (redemption === "fuel-card") {
-      return { text: "FUEL CARD", cls: "voucher-type" };
-    }
-    if (pct) {
-      return { text: `${pct[1]} OFF`, cls: redemption === "voucher" ? "voucher-type" : "" };
-    }
-    if (gbp) {
-      return { text: `${gbp[1]} OFF`, cls: "voucher-type" };
-    }
-    if (redemption === "voucher") {
-      return { text: "VOUCHER", cls: "voucher-type" };
-    }
-    return { text: "BLC DEAL", cls: "" };
+    if (redemption === "fuel-card") return { text: "FUEL CARD", cls: "voucher-type" };
+    if (pct) return { text: `${pct[1]} OFF`, cls: redemption === "voucher" ? "voucher-type" : "" };
+    if (gbp) return { text: `${gbp[1]} OFF`, cls: "voucher-type" };
+    if (redemption === "voucher") return { text: "VOUCHER", cls: "voucher-type" };
+    return { text: "MEMBER DEAL", cls: "" };
   }
 
-  function matchNeedSynonym(rawQuery) {
+  // Match any product or everyday need the user wants to buy -> recommended BLC stores
+  function matchProductRecommendation(rawQuery) {
     const q = rawQuery.trim().toLowerCase();
-    if (!q) return null;
-    if (NEED_SYNONYMS[q]) return { key: q, ...NEED_SYNONYMS[q] };
-    for (const [k, val] of Object.entries(NEED_SYNONYMS)) {
-      if (q.includes(k) || (q.length >= 3 && k.startsWith(q))) {
-        return { key: k, ...val };
+    if (q.length < 2) return null;
+    for (const rec of PRODUCT_RECOMMENDATIONS) {
+      for (const trig of rec.triggers) {
+        if (q === trig || q.includes(trig) || (q.length >= 3 && trig.startsWith(q))) {
+          return { ...rec, query: rawQuery.trim() };
+        }
       }
     }
     return null;
+  }
+
+  function getRecommendedBrandsFor(rec) {
+    if (!rec || !rec.keywords) return [];
+    const onMapIds = new Set(getAllPlaces().map((p) => p.brandId));
+    return state.allBrands
+      .filter((b) => {
+        const hay = `${b.name} ${b.offer}`.toLowerCase();
+        return rec.keywords.some((kw) => hay.includes(kw));
+      })
+      .sort((a, b) => {
+        const aMap = onMapIds.has(a.id) ? 0 : 1;
+        const bMap = onMapIds.has(b.id) ? 0 : 1;
+        if (aMap !== bMap) return aMap - bMap;
+        return a.name.localeCompare(b.name);
+      });
   }
 
   async function loadCatalogs() {
@@ -4401,6 +4565,13 @@ ${folderBlocks.join("\n")}
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
+    hoverPopup = new maplibregl.Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 14,
+      className: "deal-hover-popup",
+    });
+
     map.on("load", () => {
       state.mapReady = true;
 
@@ -4408,7 +4579,7 @@ ${folderBlocks.join("\n")}
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
         cluster: true,
-        clusterMaxZoom: 14,
+        clusterMaxZoom: 13.5,
         clusterRadius: 42,
       });
 
@@ -4417,7 +4588,6 @@ ${folderBlocks.join("\n")}
         data: { type: "FeatureCollection", features: [] },
       });
 
-      // Highlight ring behind selected pin
       map.addLayer({
         id: "selected-ring",
         type: "circle",
@@ -4470,24 +4640,34 @@ ${folderBlocks.join("\n")}
         },
       });
 
+      // TWO-LINE ON-MAP DEAL OVERVIEW: Store name + Short deal summary directly on the map!
       map.addLayer({
         id: "unclustered-label",
         type: "symbol",
         source: "blc-places",
-        minzoom: 14.0,
+        minzoom: 13.4,
         filter: ["!", ["has", "point_count"]],
         layout: {
-          "text-field": ["get", "displayName"],
+          "text-field": [
+            "format",
+            ["get", "displayName"],
+            { "font-scale": 1.0 },
+            "\n",
+            {},
+            ["get", "shortDeal"],
+            { "font-scale": 0.88, "text-color": "#047857" },
+          ],
           "text-font": ["Noto Sans Bold"],
           "text-size": 11.5,
-          "text-offset": [0, 1.35],
+          "text-offset": [0, 1.25],
           "text-anchor": "top",
+          "text-line-height": 1.15,
           "text-optional": true,
         },
         paint: {
           "text-color": "#0b2545",
           "text-halo-color": "#ffffff",
-          "text-halo-width": 1.6,
+          "text-halo-width": 2.0,
         },
       });
 
@@ -4507,17 +4687,41 @@ ${folderBlocks.join("\n")}
           const feat = e.features && e.features[0];
           if (!feat) return;
           const place = getAllPlaces().find((p) => p.id === feat.properties.id);
-          if (place) selectPlace(place, false);
+          if (place) {
+            hoverPopup.remove();
+            selectPlace(place, false);
+          }
+        });
+
+        map.on("mouseenter", layer, (e) => {
+          if (state.pickMode) return;
+          map.getCanvas().style.cursor = "pointer";
+          const feat = e.features && e.features[0];
+          if (!feat) return;
+          const p = getAllPlaces().find((x) => x.id === feat.properties.id);
+          if (!p) return;
+          const how = window.BlcExporter.REDEMPTION_LABELS[p.redemption] || "";
+          hoverPopup
+            .setLngLat([p.lon, p.lat])
+            .setHTML(
+              `<div class="hover-card-name">${esc(p.displayName)}</div>` +
+                `<div class="hover-card-deal">${esc(p.offer)}</div>` +
+                `<div class="hover-card-how">${esc(how)} · Click for details</div>`
+            )
+            .addTo(map);
+        });
+
+        map.on("mouseleave", layer, () => {
+          if (!state.pickMode) map.getCanvas().style.cursor = "";
+          hoverPopup.remove();
         });
       });
 
-      ["clusters", "unclustered-point", "unclustered-label"].forEach((layer) => {
-        map.on("mouseenter", layer, () => {
-          if (!state.pickMode) map.getCanvas().style.cursor = "pointer";
-        });
-        map.on("mouseleave", layer, () => {
-          if (!state.pickMode) map.getCanvas().style.cursor = "";
-        });
+      map.on("mouseenter", "clusters", () => {
+        if (!state.pickMode) map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "clusters", () => {
+        if (!state.pickMode) map.getCanvas().style.cursor = "";
       });
 
       map.on("click", (e) => {
@@ -4622,11 +4826,11 @@ ${folderBlocks.join("\n")}
       return;
     }
 
-    setStatus("warn", "Tap GPS or type your postcode / what you need");
+    setStatus("warn", "Tap 'My Location' or search a UK postcode / item to buy");
   }
 
   async function locateMeNow() {
-    setStatus("loading", "Locating you...");
+    setStatus("loading", "Finding your live GPS location...");
     try {
       const gps = await requestGps(9000);
       state.userGps = gps;
@@ -4635,7 +4839,7 @@ ${folderBlocks.join("\n")}
       saveStorage(LAST_LOC_KEY, gps);
       map.flyTo({ center: [gps.lon, gps.lat], zoom: 14.6, duration: 750 });
     } catch {
-      setStatus("error", "Location blocked — type your postcode or pan map");
+      setStatus("error", "Location access blocked — search a postcode or pan the map");
     }
   }
 
@@ -4740,6 +4944,7 @@ ${folderBlocks.join("\n")}
         subcategory: brand.subcategory,
         redemption: brand.redemption,
         offer: brand.offer,
+        shortDeal: buildShortMapDeal(brand.offer, brand.redemption),
         blcUrl: brand.blcUrl,
         lat,
         lon,
@@ -4778,7 +4983,7 @@ ${folderBlocks.join("\n")}
     const spanKm = haversineKm(cur.s, cur.w, cur.n, cur.e);
 
     if (zoom < MIN_SCAN_ZOOM || spanKm > 18) {
-      setStatus("warn", "Zoom in to see deals here");
+      setStatus("warn", "Zoom in closer to see deals on the map");
       return;
     }
 
@@ -4802,7 +5007,7 @@ ${folderBlocks.join("\n")}
     if (state.abortController) state.abortController.abort();
     state.abortController = new AbortController();
 
-    setStatus("loading", "Finding deals here...");
+    setStatus("loading", "Loading Blue Light Card deals here...");
     const pat = state.brands.map((br) => `(${br.osmRegex})`).join("|");
     const bboxStr = `${fetchBox.s.toFixed(5)},${fetchBox.w.toFixed(5)},${fetchBox.n.toFixed(5)},${fetchBox.e.toFixed(5)}`;
     const query = `[out:json][timeout:25];
@@ -4846,24 +5051,25 @@ out center tags;`;
       redemption: "in-store",
       brandName: pin.name,
       displayName: pin.name,
+      shortDeal: buildShortMapDeal(pin.offer, "in-store"),
       blcUrl: "https://www.bluelightcard.co.uk/en/local-offers",
       distanceKm: haversineKm(ref.lat, ref.lon, pin.lat, pin.lon),
     }));
     return [...state.osmPlaces, ...customs];
   }
 
-  function matchesMomentAndNeed(p) {
-    const moment = MOMENTS.find((m) => m.id === state.activeMoment) || MOMENTS[0];
-    if (moment.flashOnly && p.redemption !== "in-store") return false;
-    if (moment.categories && p.category !== "custom" && !moment.categories.includes(p.category)) {
+  function matchesActiveFilters(p) {
+    const filt = FILTERS.find((f) => f.id === state.activeFilter) || FILTERS[0];
+    if (filt.inStoreOnly && p.redemption !== "in-store") return false;
+    if (filt.categories && p.category !== "custom" && !filt.categories.includes(p.category)) {
       return false;
     }
-    if (moment.subcategories && p.category !== "custom" && !moment.subcategories.includes(p.subcategory)) {
+    if (filt.subcategories && p.category !== "custom" && !filt.subcategories.includes(p.subcategory)) {
       return false;
     }
-    if (state.needFilter && state.needFilter.keywords) {
+    if (state.activeRecommendation && state.activeRecommendation.keywords) {
       const hay = `${p.displayName} ${p.brandName} ${p.subcategory} ${p.offer}`.toLowerCase();
-      if (!state.needFilter.keywords.some((kw) => hay.includes(kw))) return false;
+      if (!state.activeRecommendation.keywords.some((kw) => hay.includes(kw))) return false;
     } else if (state.textFilter) {
       const hay = `${p.displayName} ${p.brandName} ${p.offer} ${p.address} ${p.subcategory}`.toLowerCase();
       if (!hay.includes(state.textFilter.toLowerCase())) return false;
@@ -4872,7 +5078,7 @@ out center tags;`;
   }
 
   function getFilteredMapPlaces() {
-    return getAllPlaces().filter(matchesMomentAndNeed);
+    return getAllPlaces().filter(matchesActiveFilters);
   }
 
   function getVisiblePlaces() {
@@ -4880,21 +5086,21 @@ out center tags;`;
     return getFilteredMapPlaces().filter((p) => !b || b.contains([p.lon, p.lat]));
   }
 
-  function getMatchingOnlineCount() {
-    const moment = MOMENTS.find((m) => m.id === state.activeMoment) || MOMENTS[0];
+  function getMatchingOnlineBrands() {
+    const filt = FILTERS.find((f) => f.id === state.activeFilter) || FILTERS[0];
     return state.allBrands.filter((b) => {
-      if (state.needFilter && state.needFilter.keywords) {
+      if (state.activeRecommendation && state.activeRecommendation.keywords) {
         const hay = `${b.name} ${b.offer}`.toLowerCase();
-        return state.needFilter.keywords.some((kw) => hay.includes(kw));
+        return state.activeRecommendation.keywords.some((kw) => hay.includes(kw));
       }
       if (state.textFilter) {
         return `${b.name} ${b.offer}`.toLowerCase().includes(state.textFilter.toLowerCase());
       }
-      if (moment.digitalCat && moment.digitalCat !== "all") {
-        return b.digitalCategory === moment.digitalCat && b.mode === "digital";
+      if (filt.digitalCat && filt.digitalCat !== "all") {
+        return b.digitalCategory === filt.digitalCat && b.mode === "digital";
       }
       return b.mode === "digital";
-    }).length;
+    });
   }
 
   function updateMapGeoJson() {
@@ -4908,6 +5114,7 @@ out center tags;`;
         properties: {
           id: p.id,
           displayName: p.displayName,
+          shortDeal: p.shortDeal || buildShortMapDeal(p.offer, p.redemption),
           category: p.category,
           color: (state.categories[p.category] || {}).color || "#1D4ED8",
         },
@@ -4925,18 +5132,18 @@ out center tags;`;
     }
   }
 
-  function renderMoments() {
-    el.momentStrip.innerHTML = MOMENTS.map((m) => {
-      const active = state.activeMoment === m.id;
-      return `<button type="button" class="moment-chip ${m.flashOnly ? "flash-only" : ""} ${
+  function renderCategoryStrip() {
+    el.categoryStrip.innerHTML = FILTERS.map((f) => {
+      const active = state.activeFilter === f.id;
+      return `<button type="button" class="moment-chip ${f.inStoreOnly ? "flash-only" : ""} ${
         active ? "active" : ""
-      }" data-moment="${esc(m.id)}">${esc(m.label)}</button>`;
+      }" data-filter="${esc(f.id)}">${esc(f.label)}</button>`;
     }).join("");
 
-    el.momentStrip.querySelectorAll(".moment-chip").forEach((btn) => {
+    el.categoryStrip.querySelectorAll(".moment-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.activeMoment = btn.dataset.moment;
-        state.needFilter = null;
+        state.activeFilter = btn.dataset.filter;
+        state.activeRecommendation = null;
         state.textFilter = "";
         el.searchInput.value = "";
         el.clearSearchBtn.classList.add("hidden");
@@ -4946,35 +5153,41 @@ out center tags;`;
   }
 
   function renderCarousel(inView) {
-    const labelPrefix = state.needFilter
-      ? state.needFilter.label
+    const contextLabel = state.activeRecommendation
+      ? state.activeRecommendation.label
       : state.textFilter
       ? `"${state.textFilter}"`
-      : (MOMENTS.find((m) => m.id === state.activeMoment) || MOMENTS[0]).label;
+      : (FILTERS.find((f) => f.id === state.activeFilter) || FILTERS[0]).label;
 
-    el.trayTitle.textContent = `${inView.length} deal${inView.length === 1 ? "" : "s"} here`;
+    el.trayTitle.textContent = `${inView.length} deal${inView.length === 1 ? "" : "s"} on screen`;
     el.exportPinCount.textContent = String(inView.length);
 
-    const onlineCount = getMatchingOnlineCount();
+    const onlineCount = getMatchingOnlineBrands().length;
     el.onlineBridgeText.textContent =
-      state.activeMoment === "all" && !state.needFilter && !state.textFilter
-        ? `+ ${onlineCount} online deals`
-        : `+ ${onlineCount} online`;
+      state.activeRecommendation
+        ? `See ${onlineCount} recommended stores for ${state.activeRecommendation.label}`
+        : state.activeFilter === "all" && !state.textFilter
+        ? `Browse ${onlineCount} online-only deals`
+        : `Browse ${onlineCount} online deals`;
 
     if (state.mapReady && map.getZoom() >= MIN_SCAN_ZOOM) {
-      setStatus("ok", `${inView.length} ${labelPrefix === "Everything" ? "BLC" : labelPrefix} deal${inView.length === 1 ? "" : "s"} in view`);
+      const prefix = contextLabel === "All Deals" ? "Blue Light Card" : contextLabel;
+      setStatus("ok", `${inView.length} ${prefix} deal${inView.length === 1 ? "" : "s"} in view`);
     }
 
     if (!inView.length) {
-      el.dealCarousel.innerHTML = `<div class="tile-empty">No matching physical deals in this view — pan the map or tap <strong>${esc(
+      el.dealCarousel.innerHTML = `<div class="tile-empty">No nearby stores match <strong>${esc(
+        contextLabel
+      )}</strong> in this map view. Pan/zoom out slightly, or click <strong>${esc(
         el.onlineBridgeText.textContent
-      )}</strong> for digital Blue Light Card offers.</div>`;
+      )}</strong> for online retailers with a Blue Light discount.</div>`;
       return;
     }
 
     const frag = document.createDocumentFragment();
     inView.slice(0, 60).forEach((p) => {
       const badge = extractSavingBadge(p.offer, p.redemption);
+      const how = window.BlcExporter.REDEMPTION_LABELS[p.redemption] || "";
       const isSel = state.selectedPlace && state.selectedPlace.id === p.id;
       const tile = document.createElement("article");
       tile.className = "deal-tile" + (isSel ? " selected" : "");
@@ -4986,6 +5199,7 @@ out center tags;`;
         </div>
         <h3 class="tile-name">${esc(p.displayName)}</h3>
         <p class="tile-offer">${esc(p.offer)}</p>
+        <div style="font-size:11px;color:var(--ink-soft);margin-top:auto;">${esc(how)}</div>
       `;
       tile.addEventListener("click", () => selectPlace(p, true));
       frag.appendChild(tile);
@@ -5029,38 +5243,82 @@ out center tags;`;
     el.bottomTray.classList.remove("hidden");
   }
 
-  // Instant Smart Typeahead Dropdown as user types needs / brands / postcodes
+  // Guided Search Helper (on focus when empty) + Live Product Recommendation & Store Finder (while typing)
   function renderSmartDropdown(raw) {
     const q = raw.trim();
-    if (q.length < 2) {
-      hideDropdown();
+
+    if (!q) {
+      el.smartDropdown.innerHTML =
+        `<div class="search-help-header">
+          <strong>What are you looking to buy or visit?</strong><br />
+          Type an item (e.g. <em>air fryer, running shoes, sofa, perfume</em>) for Blue Light store recommendations, a brand (<em>Nando's, ASOS</em>), or any UK postcode/town.
+        </div>` +
+        `<div class="drop-group-title">Popular things to buy (tap for store recommendations)</div>` +
+        `<div class="help-chip-grid">${SEARCH_HELPER_PRODUCTS.map(
+          (item) => `<button type="button" class="help-chip" data-help-q="${esc(item)}">${esc(item)}</button>`
+        ).join("")}</div>` +
+        `<div class="drop-group-title">Popular Blue Light Card brands</div>` +
+        `<div class="help-chip-grid">${SEARCH_HELPER_BRANDS.map(
+          (brand) => `<button type="button" class="help-chip" data-help-q="${esc(brand)}">${esc(brand)}</button>`
+        ).join("")}</div>`;
+      el.smartDropdown.classList.remove("hidden");
+
+      el.smartDropdown.querySelectorAll(".help-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          el.searchInput.value = btn.dataset.helpQ;
+          el.clearSearchBtn.classList.remove("hidden");
+          runSearchSubmit(btn.dataset.helpQ);
+        });
+      });
       return;
     }
+
     const low = q.toLowerCase();
     const sections = [];
 
-    // 1. Plain-English need match (e.g., "coffee", "tyres", "trainers", "flowers")
-    const need = matchNeedSynonym(low);
-    if (need) {
+    // 1. Product-to-Store Recommendations ("Where to buy <product> with a BLC discount")
+    const rec = matchProductRecommendation(low);
+    if (rec) {
+      const recBrands = getRecommendedBrandsFor(rec);
+      const mapPlacesNow = getAllPlaces().filter((p) => {
+        const hay = `${p.displayName} ${p.brandName} ${p.subcategory} ${p.offer}`.toLowerCase();
+        return rec.keywords.some((kw) => hay.includes(kw));
+      });
+      const previewNames = recBrands.slice(0, 5).map((b) => b.name).join(", ");
       sections.push(
-        `<div class="drop-group-title">Smart Match</div>` +
-          `<button type="button" class="drop-item" data-action="need" data-key="${esc(need.key)}">
+        `<div class="drop-group-title">Where to buy &ldquo;${esc(q)}&rdquo; with Blue Light Card</div>` +
+          `<button type="button" class="drop-item" data-action="rec">
             <span class="drop-item-main">
-              <span class="drop-item-title">Find ${esc(need.label)}</span>
-              <span class="drop-item-sub">Filter map pins &amp; online Blue Light deals</span>
+              <span class="drop-item-title">${esc(rec.label)} &mdash; ${recBrands.length} stores (${mapPlacesNow.length} nearby on map)</span>
+              <span class="drop-item-sub">Try: ${esc(previewNames || "Blue Light partners")}</span>
             </span>
-            <span class="drop-tag green">Map + Online</span>
-          </button>`
+            <span class="drop-tag green">Show all</span>
+          </button>` +
+          recBrands
+            .slice(0, 4)
+            .map((b) => {
+              const nearCount = mapPlacesNow.filter((p) => p.brandId === b.id).length;
+              return `<button type="button" class="drop-item" data-action="brand" data-name="${esc(b.name)}" data-mode="${esc(
+                b.mode
+              )}">
+                <span class="drop-item-main">
+                  <span class="drop-item-title">${esc(b.name)}</span>
+                  <span class="drop-item-sub">${esc(b.offer)}</span>
+                </span>
+                <span class="drop-tag ${nearCount ? "green" : ""}">${nearCount ? `${nearCount} nearby` : "Online"}</span>
+              </button>`;
+            })
+            .join("")
       );
     }
 
-    // 2. Nearby physical matches in current view
+    // 2. Direct nearby physical matches in current view
     const nearbyHits = getAllPlaces()
       .filter((p) => `${p.displayName} ${p.brandName}`.toLowerCase().includes(low))
       .slice(0, 3);
     if (nearbyHits.length) {
       sections.push(
-        `<div class="drop-group-title">On Map Nearby</div>` +
+        `<div class="drop-group-title">Nearby on Map</div>` +
           nearbyHits
             .map(
               (p) => `<button type="button" class="drop-item" data-action="place" data-id="${esc(p.id)}">
@@ -5075,7 +5333,7 @@ out center tags;`;
       );
     }
 
-    // 3. Online & All 629 BLC brand matches
+    // 3. Direct brand matches across all 629 physical + online BLC brands
     const brandHits = state.allBrands
       .filter((b) => b.name.toLowerCase().includes(low))
       .slice(0, 4);
@@ -5084,7 +5342,9 @@ out center tags;`;
         `<div class="drop-group-title">Blue Light Card Brands</div>` +
           brandHits
             .map(
-              (b) => `<button type="button" class="drop-item" data-action="brand" data-name="${esc(b.name)}" data-mode="${esc(b.mode)}">
+              (b) => `<button type="button" class="drop-item" data-action="brand" data-name="${esc(b.name)}" data-mode="${esc(
+                b.mode
+              )}">
                 <span class="drop-item-main">
                   <span class="drop-item-title">${esc(b.name)}</span>
                   <span class="drop-item-sub">${esc(b.offer)}</span>
@@ -5096,15 +5356,15 @@ out center tags;`;
       );
     }
 
-    // 4. Jump to UK town/postcode option
+    // 4. Jump to UK town/postcode
     sections.push(
-      `<div class="drop-group-title">UK Location</div>` +
+      `<div class="drop-group-title">Move Map to UK Location</div>` +
         `<button type="button" class="drop-item" data-action="location" data-q="${esc(q)}">
           <span class="drop-item-main">
             <span class="drop-item-title">Go to &ldquo;${esc(q)}&rdquo; on the map</span>
-            <span class="drop-item-sub">Search UK postcode, town, or high street</span>
+            <span class="drop-item-sub">Search UK postcode, town, or street</span>
           </span>
-          <span class="drop-tag">Jump</span>
+          <span class="drop-tag">Move map</span>
         </button>`
     );
 
@@ -5115,8 +5375,8 @@ out center tags;`;
       btn.addEventListener("click", async () => {
         const act = btn.dataset.action;
         hideDropdown();
-        if (act === "need") {
-          applyNeed(NEED_SYNONYMS[btn.dataset.key]);
+        if (act === "rec" && rec) {
+          applyRecommendation(rec);
         } else if (act === "place") {
           const place = getAllPlaces().find((x) => x.id === btn.dataset.id);
           if (place) selectPlace(place, true);
@@ -5127,8 +5387,8 @@ out center tags;`;
             openDrawer("digital");
             renderDigitalDrawer();
           } else {
-            state.activeMoment = "all";
-            state.needFilter = null;
+            state.activeFilter = "all";
+            state.activeRecommendation = null;
             state.textFilter = btn.dataset.name;
             el.searchInput.value = btn.dataset.name;
             el.clearSearchBtn.classList.remove("hidden");
@@ -5145,35 +5405,31 @@ out center tags;`;
     el.smartDropdown.classList.add("hidden");
   }
 
-  function applyNeed(need) {
-    if (!need) return;
-    if (need.moment) {
-      state.activeMoment = need.moment;
-      state.needFilter = null;
-    } else {
-      state.activeMoment = "all";
-      state.needFilter = need;
-    }
+  function applyRecommendation(rec) {
+    if (!rec) return;
+    state.activeFilter = "all";
+    state.activeRecommendation = rec;
     state.textFilter = "";
-    el.searchInput.value = need.label;
+    el.searchInput.value = rec.query || rec.label;
     el.clearSearchBtn.classList.remove("hidden");
     renderAll();
 
-    // If this need is online-only (e.g. "flowers", "flights") with 0 map pins, open Online deals automatically!
-    if (!getVisiblePlaces().length && need.keywords) {
-      state.digitalSearch = "";
+    // If no physical stores sell it in the current viewport (e.g. online-heavy product), open recommended online stores!
+    if (!getVisiblePlaces().length) {
+      state.digitalSearch = rec.query || rec.label;
       state.digitalMode = "all";
-      state.digitalCategory = need.digitalCat || "all";
+      state.digitalCategory = "all";
+      el.digitalSearch.value = state.digitalSearch;
       openDrawer("digital");
       renderDigitalDrawer();
     }
   }
 
   async function jumpToUkQuery(q) {
-    setStatus("loading", `Moving to "${q}"...`);
+    setStatus("loading", `Moving map to "${q}"...`);
     const loc = await resolveUkPlace(q);
     if (loc) {
-      state.needFilter = null;
+      state.activeRecommendation = null;
       state.textFilter = "";
       el.searchInput.value = loc.label;
       el.clearSearchBtn.classList.remove("hidden");
@@ -5184,13 +5440,67 @@ out center tags;`;
     return false;
   }
 
+  async function runSearchSubmit(raw) {
+    hideDropdown();
+    const q = raw.trim();
+    if (!q) {
+      state.activeRecommendation = null;
+      state.textFilter = "";
+      el.clearSearchBtn.classList.add("hidden");
+      renderAll();
+      return;
+    }
+    el.searchInput.blur();
+    el.clearSearchBtn.classList.remove("hidden");
+
+    // 1. Check product / what-to-buy recommendations first!
+    const rec = matchProductRecommendation(q);
+    if (rec) {
+      applyRecommendation(rec);
+      return;
+    }
+
+    // 2. Online-only exact brand name
+    const exactBrand = state.allBrands.find((b) => b.name.toLowerCase() === q.toLowerCase());
+    if (exactBrand && exactBrand.mode === "digital") {
+      state.digitalSearch = q;
+      el.digitalSearch.value = q;
+      openDrawer("digital");
+      renderDigitalDrawer();
+      return;
+    }
+
+    // 3. UK postcode or known city
+    const isPostcodeLike = /^[a-z]{1,2}\d/i.test(q) || Boolean(UK_CITY_PRESETS[q.toLowerCase()]);
+    if (isPostcodeLike) {
+      await jumpToUkQuery(q);
+      return;
+    }
+
+    // 4. Filter visible map stores, or fall back to UK location / Online brand directory
+    state.activeFilter = "all";
+    state.activeRecommendation = null;
+    state.textFilter = q;
+    renderAll();
+    if (!getVisiblePlaces().length) {
+      const moved = await jumpToUkQuery(q);
+      if (!moved) {
+        state.textFilter = "";
+        state.digitalSearch = q;
+        el.digitalSearch.value = q;
+        openDrawer("digital");
+        renderDigitalDrawer();
+      }
+    }
+  }
+
   function renderDigitalDrawer() {
     const nearbyCounts = new Map();
     for (const p of getVisiblePlaces()) {
       nearbyCounts.set(p.brandId, (nearbyCounts.get(p.brandId) || 0) + 1);
     }
 
-    const catEntries = [["all", { label: "All" }], ...Object.entries(state.digitalCategories)];
+    const catEntries = [["all", { label: "All Categories" }], ...Object.entries(state.digitalCategories)];
     el.digitalCats.innerHTML = catEntries
       .map(
         ([k, m]) =>
@@ -5207,7 +5517,7 @@ out center tags;`;
     });
 
     const q = state.digitalSearch.trim().toLowerCase();
-    const need = q ? matchNeedSynonym(q) : null;
+    const rec = q ? matchProductRecommendation(q) : null;
     const filtered = state.allBrands.filter((b) => {
       if (state.digitalMode === "digital" && b.mode !== "digital") return false;
       if (state.digitalMode === "physical" && b.mode === "digital") return false;
@@ -5216,7 +5526,7 @@ out center tags;`;
       if (q) {
         const hay = `${b.name} ${b.offer}`.toLowerCase();
         const direct = hay.includes(q);
-        const syn = need && need.keywords && need.keywords.some((kw) => hay.includes(kw));
+        const syn = rec && rec.keywords && rec.keywords.some((kw) => hay.includes(kw));
         if (!direct && !syn) return false;
       }
       return true;
@@ -5235,11 +5545,21 @@ out center tags;`;
     el.dtabDigitalCount.textContent = String(filtered.length);
 
     if (!filtered.length) {
-      el.digitalList.innerHTML = `<div class="empty-box">No matching brands found.</div>`;
+      el.digitalList.innerHTML = `<div class="empty-box">No matching Blue Light Card brands found for &ldquo;${esc(
+        state.digitalSearch
+      )}&rdquo;.</div>`;
       return;
     }
 
     const frag = document.createDocumentFragment();
+    if (rec) {
+      const banner = document.createElement("div");
+      banner.style.cssText =
+        "padding:10px 12px;border-radius:11px;background:var(--blue-soft);color:var(--navy);font-size:12.5px;font-weight:600;line-height:1.4;";
+      banner.textContent = `Recommended Blue Light Card stores for "${state.digitalSearch}" (${rec.label}):`;
+      frag.appendChild(banner);
+    }
+
     filtered.slice(0, 200).forEach((b) => {
       const near = nearbyCounts.get(b.id) || 0;
       const isFav = state.favBrandIds.has(b.id);
@@ -5250,7 +5570,7 @@ out center tags;`;
           <div class="list-card-name">${esc(b.name)}</div>
           <div style="display:flex;align-items:center;gap:6px;">
             <span class="mini-pill ${b.mode === "digital" ? "online" : ""}">${
-        b.mode === "digital" ? "Online" : near ? `${near} here` : "In-store"
+        b.mode === "digital" ? "Online" : near ? `${near} nearby` : "In-store"
       }</span>
             <button type="button" class="fav-star ${isFav ? "on" : ""}" aria-label="Save favourite">&#9733;</button>
           </div>
@@ -5278,8 +5598,8 @@ out center tags;`;
       const showBtn = card.querySelector(".show-map-btn");
       if (showBtn) {
         showBtn.addEventListener("click", () => {
-          state.activeMoment = "all";
-          state.needFilter = null;
+          state.activeFilter = "all";
+          state.activeRecommendation = null;
           state.textFilter = b.name;
           el.searchInput.value = b.name;
           el.clearSearchBtn.classList.remove("hidden");
@@ -5321,7 +5641,7 @@ out center tags;`;
 
   function renderAll() {
     const inView = getVisiblePlaces();
-    renderMoments();
+    renderCategoryStrip();
     updateMapGeoJson();
     renderCarousel(inView);
     renderDigitalDrawer();
@@ -5382,70 +5702,30 @@ out center tags;`;
   }
 
   function bindEvents() {
+    // Open Guided Search Helper immediately when tapping/focusing the search box!
+    el.searchInput.addEventListener("focus", () => {
+      renderSmartDropdown(el.searchInput.value);
+    });
+
     el.searchInput.addEventListener("input", () => {
       const v = el.searchInput.value;
       el.clearSearchBtn.classList.toggle("hidden", !v.trim());
       renderSmartDropdown(v);
     });
 
-    el.searchForm.addEventListener("submit", async (e) => {
+    // Close dropdown when clicking outside search-wrap
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-wrap")) hideDropdown();
+    });
+
+    el.searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      hideDropdown();
-      const q = el.searchInput.value.trim();
-      if (!q) {
-        state.needFilter = null;
-        state.textFilter = "";
-        el.clearSearchBtn.classList.add("hidden");
-        renderAll();
-        return;
-      }
-      el.searchInput.blur();
-      el.clearSearchBtn.classList.remove("hidden");
-
-      // 1. Plain-English need (e.g., "coffee", "tyres", "trainers", "flowers")
-      const need = matchNeedSynonym(q);
-      if (need) {
-        applyNeed(need);
-        return;
-      }
-
-      // 2. Online-only exact brand name (e.g., "ASOS", "Dyson", "Booking.com")
-      const exactBrand = state.allBrands.find((b) => b.name.toLowerCase() === q.toLowerCase());
-      if (exactBrand && exactBrand.mode === "digital") {
-        state.digitalSearch = q;
-        el.digitalSearch.value = q;
-        openDrawer("digital");
-        renderDigitalDrawer();
-        return;
-      }
-
-      // 3. UK postcode or town/city
-      const isPostcodeLike = /^[a-z]{1,2}\d/i.test(q) || Boolean(UK_CITY_PRESETS[q.toLowerCase()]);
-      if (isPostcodeLike) {
-        await jumpToUkQuery(q);
-        return;
-      }
-
-      // 4. Filter current view by brand name, or fall back to UK location / Online directory
-      state.activeMoment = "all";
-      state.needFilter = null;
-      state.textFilter = q;
-      renderAll();
-      if (!getVisiblePlaces().length) {
-        const moved = await jumpToUkQuery(q);
-        if (!moved) {
-          state.textFilter = "";
-          state.digitalSearch = q;
-          el.digitalSearch.value = q;
-          openDrawer("digital");
-          renderDigitalDrawer();
-        }
-      }
+      runSearchSubmit(el.searchInput.value);
     });
 
     el.clearSearchBtn.addEventListener("click", () => {
       el.searchInput.value = "";
-      state.needFilter = null;
+      state.activeRecommendation = null;
       state.textFilter = "";
       el.clearSearchBtn.classList.add("hidden");
       hideDropdown();
@@ -5460,14 +5740,19 @@ out center tags;`;
     });
 
     el.onlineBridgeBtn.addEventListener("click", () => {
-      const moment = MOMENTS.find((m) => m.id === state.activeMoment) || MOMENTS[0];
-      state.digitalMode = "digital";
-      state.digitalCategory =
-        (state.needFilter && state.needFilter.digitalCat) || moment.digitalCat || "all";
-      state.digitalSearch = state.needFilter ? state.needFilter.key : state.textFilter || "";
+      const filt = FILTERS.find((f) => f.id === state.activeFilter) || FILTERS[0];
+      if (state.activeRecommendation) {
+        state.digitalMode = "all";
+        state.digitalCategory = "all";
+        state.digitalSearch = state.activeRecommendation.query || state.activeRecommendation.label;
+      } else {
+        state.digitalMode = "digital";
+        state.digitalCategory = filt.digitalCat || "all";
+        state.digitalSearch = state.textFilter || "";
+      }
       el.digitalSearch.value = state.digitalSearch;
       el.digitalModes.querySelectorAll(".seg-btn").forEach((x) => {
-        x.classList.toggle("active", x.dataset.mode === "digital");
+        x.classList.toggle("active", x.dataset.mode === state.digitalMode);
       });
       openDrawer("digital");
       renderDigitalDrawer();
@@ -5519,7 +5804,7 @@ out center tags;`;
       el.singlePinForm.classList.add("hidden");
       renderAll();
       closeDrawer();
-      setStatus("ok", "Saved local BLC deal");
+      setStatus("ok", "Saved local Blue Light Card deal");
     });
 
     el.bulkForm.addEventListener("submit", async (e) => {
@@ -5544,7 +5829,7 @@ out center tags;`;
       el.bulkInput.value = "";
       el.bulkBtn.disabled = false;
       renderAll();
-      setStatus("ok", `Added ${added} local BLC deal${added === 1 ? "" : "s"}`);
+      setStatus("ok", `Added ${added} local Blue Light Card deal${added === 1 ? "" : "s"}`);
     });
 
     el.extraBrandForm.addEventListener("submit", (e) => {
