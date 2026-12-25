@@ -29,6 +29,7 @@ Shop locations come from OpenStreetMap (ODbL), postcodes from postcodes.io, the 
 - `data/brands.json`, `data/all-brands.json`: which brands exist and how to find their shops. **Old offer text in these is not used.**
 - `data/rulings.json`: what each brand's page says, decided by reading it. This always wins. Edit this to correct a deal.
 - `data/deals.json`: the finished list. Made by `scripts/check_deals.py`; don't edit it.
+- `data/venues.json`: pubs with their own names (Wingfield Farm), from the chains' own pub lists. Made by `scripts/find_pubs.py`. OpenStreetMap isn't used for these chains.
 - `data/needs-a-look.md`: brands whose page has changed, and new brand pages. Made by the same script.
 - `web/`: the app. `find.js` does the searching and matching, `app.js` the screens, `kml-exporter.js` the saved files.
 - `index.html`: what GitHub Pages serves. Made by `scripts/build.py`; don't edit it.

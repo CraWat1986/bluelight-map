@@ -43,7 +43,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   };
 
-  let deals = [], checked = "", finders = [], byId = new Map();
+  let deals = [], checked = "", finders = [], byId = new Map(), venues = [], listed = [];
   let map = null, mapReady = false, popup = null, meDot = null;
   let at = { lat: 54, lon: -2.3 }, started = false, moved = false, gps = null, watching = false;
   let places = new Map(), boxes = [], loading = false, failed = false, asking = null, turn = 0;
@@ -76,14 +76,16 @@
       if (b && b.name && b.osmRegex) deals.push({ id: b.id, name: b.name, cat: "retail", sub: "", kind: "", where: "till", mine: true, offer: b.offer || "Discount", app: b.appUrl, osm: b.osmRegex });
     }
     byId = new Map(deals.map((d) => [d.id, d]));
-    finders = deals.filter((d) => d.osm).map((d) => ({ deal: d, osm: new RegExp(d.osm, "i"), web: d.web ? new RegExp(d.web, "i") : null }));
+    // Chains with their own official pub list don't need looking for on OpenStreetMap, which can be out of date.
+    const has = new Set(venues.map((v) => v.b));
+    finders = deals.filter((d) => d.osm && !has.has(d.id)).map((d) => ({ deal: d, osm: new RegExp(d.osm, "i"), web: d.web ? new RegExp(d.web, "i") : null }));
   }
 
   function mineAsPlaces() {
     return mine.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, name: p.name, addr: p.address || "",
       deal: { id: p.id, name: p.name, cat: "custom", sub: "", where: "till", mine: true, offer: p.offer, app: "https://www.bluelightcard.co.uk/en/local-offers" } }));
   }
-  const allPlaces = () => [...places.values(), ...mineAsPlaces()];
+  const allPlaces = () => [...places.values(), ...listed, ...mineAsPlaces()];
 
   function wanted(p) {
     if (only) return only.ids.has(p.deal.id) || (p.deal.cat === "custom" && F.norm(p.name).includes(F.norm(only.label)));
@@ -195,11 +197,10 @@
     if ($("sheet-title").textContent !== title) $("sheet-title").textContent = title;
 
     let html = "";
-    if (only && !only.one) html += here.map((p) => rowFor(p)).join("");
-    else if (only) html += here.map((p) => rowFor(p)).join("");
+    if (only) html += here.map((p) => rowFor(p)).join("");
     else {
       const groups = new Map();
-      for (const p of here) { const k = p.deal.cat === "custom" ? p.id : p.deal.id; if (groups.has(k)) groups.get(k).more++; else groups.set(k, { p, more: 0 }); }
+      for (const p of here) { const k = p.own || p.deal.cat === "custom" ? p.id : p.deal.id; if (groups.has(k)) groups.get(k).more++; else groups.set(k, { p, more: 0 }); }
       html += [...groups.values()].map((g) => rowFor(g.p, g.more)).join("");
     }
     if (!started) html = `<div class="say"><p>Search for a town or postcode above, or let the map use your location.</p><div class="btns"><button type="button" class="btn main" data-do="locate">Use my location</button></div></div>`;
@@ -277,7 +278,7 @@
     const v = view();
     if (here().some((p) => within(p, v))) return draw();
     const f = finders.filter((x) => only.ids.has(x.deal.id));
-    if (!f.length) return draw();
+    if (!f.length) { go(here()); return draw(); }
     if (asking) asking.abort();
     const ctl = (asking = new AbortController()), me = ++turn, o = from(), rx = f.map((x) => x.deal.osm).join("|"),
       trip = f.every((x) => /^Days Out/.test(x.deal.sub)), near = `${trip ? '[~"^(tourism|leisure)$"~"."]' : ""}(around:${trip ? 320000 : 40000},${o.lat.toFixed(4)},${o.lon.toFixed(4)})`;
@@ -338,7 +339,7 @@
       const item = F.itemFor(q);
       if (item && item.whole) return pickItem(item);
       // A single pub or shop typed by its own name, such as Wingfield Farm.
-      const known = allPlaces().filter((p) => F.norm(p.name) === F.norm(q)).sort((a, b) => km(from(), a) - km(from(), b))[0];
+      const known = pubsLike(q, true)[0] || allPlaces().filter((p) => F.norm(p.name) === F.norm(q)).sort((a, b) => km(from(), a) - km(from(), b))[0];
       if (known) { only = null; closeSugg(); return showDeal(known.deal, known); }
       const chain = finders.find((x) => x.osm.test(q));
       if (chain) return pickBrand(chain.deal);
@@ -356,6 +357,13 @@
     } catch { say("Couldn’t search just now. Check your connection and try again."); }
   }
 
+  // Pubs by their own name, nearest first. "Darleys" finds "The Darleys, Hessle". A one-word name only counts nearby.
+  function pubsLike(q, whole) {
+    const n = F.norm(q).replace(/^the /, ""), o = from(), many = n.includes(" ");
+    if (n.length < 3) return [];
+    return listed.filter((p) => (whole ? p.own === n || p.own.startsWith(n + " ") : p.own.startsWith(n))).map((p) => ({ p, k: km(o, p) })).filter((x) => x.k < (whole && many ? 700 : 50)).sort((a, b) => a.k - b.k).map((x) => x.p);
+  }
+
   let typed = 0, wait;
   function suggest() {
     const q = $("q").value.trim(), box = $("sugg"), me = ++typed;
@@ -364,9 +372,10 @@
       box.innerHTML = `<h3>Try one of these</h3><div class="pills">${["Coffee", "Pub food", "Pizza", "Groceries", "Cinema", "Tyres", "Running shoes", "Perfume"].map((x) => `<button type="button" class="chip" data-say="${x}">${x}</button>`).join("")}</div>`;
       box.hidden = false; return;
     }
-    const brands = F.brandsLike(q, deals).slice(0, 5), items = F.itemsLike(q).slice(0, 2);
+    const brands = F.brandsLike(q, deals).slice(0, 5), items = F.itemsLike(q).slice(0, 2), pubs = pubsLike(q).slice(0, 3);
     const html = (towns) =>
       (brands.length ? `<h3>Brands</h3>${brands.map(brandRow).join("")}` : "") +
+      (pubs.length ? `<h3>Pubs</h3>${pubs.map((p) => `<button type="button" class="row" data-place="${p.id}"><span class="mid"><b>${esc(p.name)}</b><span class="offer">${esc(p.deal.offer)}</span><span class="how">${esc(p.addr)}</span></span><span class="end">${away(p)}</span></button>`).join("")}` : "") +
       (items.length ? `<h3>Things to buy</h3>${items.map((i) => `<button type="button" class="row" data-item="${esc(i.label)}"><span class="mid"><b>${esc(i.label)}</b></span></button>`).join("")}` : "") +
       (towns.length ? `<h3>Places</h3>${towns.map((t) => `<button type="button" class="row" data-lat="${t.lat}" data-lon="${t.lon}" data-name="${esc(t.name)}"><span class="mid"><b>${esc(t.name)}</b><span class="how">${esc(t.area)}</span></span></button>`).join("")}` : "");
     const put = (towns) => { const h = html(towns); box.innerHTML = h || `<div class="say">Press search to look for “${esc(q)}”.</div>`; box.hidden = false; };
@@ -529,7 +538,7 @@
     if (d.do) DO[d.do]();
     else if (d.tab) show(d.tab);
     else if (d.chip) { chip = d.chip; only = null; $("q").value = ""; $("q-clear").hidden = true; $("list").scrollTop = 0; draw(); const on = $("chips").querySelector(".on"); if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" }); }
-    else if (d.place) { const p = allPlaces().find((x) => x.id === d.place); if (p) { setFull(false); showDeal(p.deal, p); } }
+    else if (d.place) { const p = allPlaces().find((x) => x.id === d.place); if (p) { closeSugg(); setFull(false); showDeal(p.deal, p); } }
     else if (d.brand) { const x = byId.get(d.brand); if (b.closest("#sugg")) { $("q").blur(); pickBrand(x); } else showDeal(x); }
     else if (d.item) pickItem(F.itemsLike($("q").value).find((i) => i.label === d.item));
     else if (d.lat) goTo(+d.lat, +d.lon, d.name);
@@ -581,13 +590,18 @@
   (async function () {
     let data = window.DEALS;
     if (!data) data = await (await fetch("../data/deals.json")).json();
+    venues = window.VENUES || (await (await fetch("../data/venues.json")).json());
     setDeals(data);
+    listed = venues.map((v, i) => ({ v, i, d: byId.get(v.b) })).filter((x) => x.d && x.d.osm).map(({ v, i, d }) => {
+      const a = F.norm(v.n), b = F.norm(d.name.replace(/ Pubs$/, ""));
+      return { id: `v${i}`, lat: v.at[0], lon: v.at[1], deal: d, own: a.replace(/^the /, ""), name: a.includes(b) ? v.n : `${v.n} (${d.name.replace(/ Pubs$/, "")})`, addr: v.a, hours: "", phone: v.t };
+    });
     mine = store.get(K.pins, []); saved = new Set(store.get(K.saved, []));
     const last = store.get(K.at, null), kept = store.get(K.shops, null);
     if (last && Number.isFinite(last.lat)) { at = { lat: last.lat, lon: last.lon }; base = at; started = true; }
     // Shops from last time show at once, then refresh if they're a week old or the deals have changed.
     if (kept && kept.list) {
-      for (const p of kept.list) { const d = byId.get(p.deal); if (d && d.osm) places.set(p.id, { ...p, deal: d }); }
+      for (const p of kept.list) { const d = byId.get(p.deal); if (d && finders.some((f) => f.deal === d)) places.set(p.id, { ...p, deal: d }); }
       if (Date.now() - kept.on < WEEK && kept.checked === checked) boxes.push(kept.box);
     }
     draw(); startMap(); locate(false);

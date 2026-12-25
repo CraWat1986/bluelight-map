@@ -39,7 +39,9 @@
   is("pub by its owner", place({ amenity: "pub", name: "The Old Grey Mare", operator: "Greene King" }), "Greene King"); is("Costa", place({ amenity: "cafe", name: "Costa" }), "Costa Coffee"); is("Boots", place({ amenity: "pharmacy", name: "Boots" }), "Boots");
   is("Hollywood Bowl", place({ leisure: "bowling_alley", name: "Hollywood Bowl" }), "Hollywood Bowl"); is("Kew", place({ leisure: "garden", name: "Royal Botanic Gardens, Kew" }), "Kew Gardens"); is("Alton Towers", place({ tourism: "theme_park", name: "Alton Towers Resort" }), "Alton Towers Resort");
   is("Alton Towers car park", place({ tourism: "attraction", name: "Alton Towers Car Park" }), null); is("Alton Towers Hotel", place({ tourism: "hotel", name: "Alton Towers Hotel" }), null); is("a gym called Gravity", place({ leisure: "fitness_centre", name: "Gravity" }), null);
-  is("Wingfield Farm", place({ amenity: "pub", name: "Wingfield Farm" }), "Farmhouse Inns");
+  const venues = await (await fetch("../data/venues.json")).json(), at = (n) => venues.find((v) => v.n.includes(n)) || {};
+  is("Wingfield Farm", at("Wingfield Farm").b, "farmhouse-inns"); is("Hayride", at("Hayride").b, "flaming-grill"); is("The Darleys", at("Darleys").b, "hungry-horse"); is("The Kingstown Hotel", at("Kingstown Hotel").b, "hungry-horse");
+  is("every listed pub belongs to a deal used in person", venues.filter((v) => !deals.some((d) => d.id === v.b && d.osm)).length, 0); is("plenty of pubs", venues.length > 1800, true);
   is("opening hours", F.hours("Mo-Fr 09:00-17:30; Su,PH off"), "Mon-Fri 09:00-17:30, Sun, Bank holidays closed");
 
   const bad = out.filter((x) => !x[0]);

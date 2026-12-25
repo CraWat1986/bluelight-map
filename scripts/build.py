@@ -10,7 +10,7 @@ def build() -> int:
     page = read("web/index.html")
     parts = {
         '<link rel="stylesheet" href="./styles.css" />': f"<style>\n{read('web/styles.css')}</style>",
-        '<script src="./kml-exporter.js"></script>': f"<script>window.DEALS = {read('data/deals.json').strip().replace('</', '<' + chr(92) + '/')};</script>\n<script>\n{read('web/kml-exporter.js')}</script>",
+        '<script src="./kml-exporter.js"></script>': f"<script>window.DEALS = {read('data/deals.json').strip().replace('</', '<' + chr(92) + '/')};\nwindow.VENUES = {read('data/venues.json').strip().replace('</', '<' + chr(92) + '/')};</script>\n<script>\n{read('web/kml-exporter.js')}</script>",
         '<script src="./find.js"></script>': f"<script>\n{read('web/find.js')}</script>",
         '<script src="./app.js"></script>': f"<script>\n{read('web/app.js')}</script>",
     }

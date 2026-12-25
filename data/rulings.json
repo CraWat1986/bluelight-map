@@ -87,8 +87,9 @@
       "offer": "20% off food, Sun-Thu"
     },
     "Marston's Pubs": {
-      "where": "till",
-      "offer": "20% off food, every day"
+      "where": "ask",
+      "offer": "20% off food at some pubs",
+      "note": "Marston’s says it varies by pub. Ask before you order."
     },
     "Sizzling Pubs": {
       "where": "till",
@@ -140,15 +141,18 @@
     },
     "Greene King": {
       "where": "till",
-      "offer": "15% off food, every day"
+      "offer": "15% off food, every day",
+      "note": "Not on bank holidays or special days, or with other offers. Most you can save is £30."
     },
     "Chef & Brewer": {
       "where": "till",
-      "offer": "15% off food, every day"
+      "offer": "15% off food, every day",
+      "note": "Not on bank holidays or special days, or with other offers. Most you can save is £30."
     },
     "Flaming Grill": {
       "where": "till",
-      "offer": "15% off food, every day"
+      "offer": "15% off food, every day",
+      "note": "Not on bank holidays or special days, or with other offers. Most you can save is £30."
     },
     "Hungry Horse": {
       "where": "till",
