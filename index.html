@@ -6,29 +6,34 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Blue Light Map — UK Discounts</title>
+  <title>Blue Light Map — Find Discounts Right Now</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b2545'/><circle cx='16' cy='14' r='5' fill='%2338bdf8'/><path d='M16 28s-8-6.2-8-14a8 8 0 1 1 16 0c0 7.8-8 14-8 14z' fill='none' stroke='white' stroke-width='2.4'/></svg>" />
-  <meta name="description" content="Simple UK map of Blue Light Card physical & digital discounts. Pan anywhere to see deals where you're looking, open in Google Maps, or export KML." />
+  <meta name="description" content="Intuitive UK Blue Light Card finder — filter by real-life moments, search plain-English needs like coffee, tyres, or hotels, explore live street deals, and export to Google Maps." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <style>
 :root {
-  --ink: #111827;
-  --ink-muted: #4b5563;
-  --ink-soft: #6b7280;
-  --surface: #ffffff;
-  --surface-alt: #f3f6fa;
-  --border: #e5e7eb;
-  --border-strong: #d1d5db;
-  --blue: #1a56db;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --ink-soft: #64748b;
+  --surface: rgba(255, 255, 255, 0.94);
+  --surface-solid: #ffffff;
+  --surface-alt: #f1f5f9;
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: #cbd5e1;
   --navy: #0b2545;
-  --navy-soft: #eff6ff;
-  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.12);
-  --shadow-lg: 0 10px 30px rgba(15, 23, 42, 0.18);
+  --blue: #1d4ed8;
+  --blue-soft: #eff6ff;
+  --green: #047857;
+  --green-soft: #ecfdf5;
+  --amber-soft: #fffbeb;
+  --amber: #b45309;
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.16);
 }
 
 *,
@@ -68,30 +73,37 @@ body {
   height: 100%;
 }
 
-/* Google-Maps-style floating top bar */
+/* Floating Command Bar & Moments */
 .top-chrome {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   left: 12px;
   right: 12px;
-  z-index: 20;
+  z-index: 25;
   display: flex;
   flex-direction: column;
   gap: 8px;
   pointer-events: none;
-  max-width: 560px;
+  max-width: 660px;
+}
+
+.search-wrap {
+  position: relative;
+  pointer-events: auto;
+  max-width: 520px;
 }
 
 .search-pill {
-  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 8px;
   background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-radius: 999px;
-  padding: 6px 7px 6px 14px;
+  padding: 6px 7px 6px 15px;
   box-shadow: var(--shadow-lg);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--border);
 }
 
 .search-icon {
@@ -107,9 +119,15 @@ body {
   border: none;
   outline: none;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink);
   background: transparent;
+}
+
+.search-pill input::placeholder {
+  color: var(--ink-soft);
+  font-weight: 400;
 }
 
 .clear-btn {
@@ -141,8 +159,96 @@ body {
   background: var(--blue);
 }
 
-/* Horizontal clean category chips */
-.chip-strip {
+/* Instant Smart Typeahead Dropdown */
+.smart-dropdown {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  right: 0;
+  background: var(--surface-solid);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  max-height: 55dvh;
+  overflow-y: auto;
+  z-index: 40;
+}
+
+.drop-group-title {
+  padding: 8px 14px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  background: var(--surface-alt);
+}
+
+.drop-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+
+.drop-item:last-child {
+  border-bottom: none;
+}
+
+.drop-item:hover {
+  background: var(--blue-soft);
+}
+
+.drop-item-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.drop-item-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drop-item-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drop-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.drop-tag.green {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+/* One-Tap Moment Strip */
+.moment-strip {
   pointer-events: auto;
   display: flex;
   gap: 6px;
@@ -151,18 +257,20 @@ body {
   scrollbar-width: none;
 }
 
-.chip-strip::-webkit-scrollbar {
+.moment-strip::-webkit-scrollbar {
   display: none;
 }
 
-.chip {
+.moment-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--border);
   background: var(--surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--ink);
   font-family: inherit;
   font-size: 12.5px;
@@ -170,44 +278,46 @@ body {
   white-space: nowrap;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
-.chip .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
+.moment-chip:hover {
+  background: var(--surface-solid);
+  transform: translateY(-1px);
 }
 
-.chip.off {
-  opacity: 0.45;
-  box-shadow: none;
+.moment-chip.active {
+  background: var(--navy);
+  color: #ffffff;
+  border-color: var(--navy);
 }
 
-/* Status pill */
+.moment-chip.flash-only.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #ffffff;
+}
+
+/* Status Pill */
 .status-pill {
   position: absolute;
-  top: max(108px, calc(env(safe-area-inset-top) + 98px));
+  top: max(112px, calc(env(safe-area-inset-top) + 100px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 13px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(11, 37, 69, 0.9);
+  background: rgba(11, 37, 69, 0.88);
   color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
   pointer-events: none;
   white-space: nowrap;
-  max-width: calc(100vw - 24px);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .status-dot {
@@ -215,7 +325,6 @@ body {
   height: 7px;
   border-radius: 50%;
   background: #4ade80;
-  flex-shrink: 0;
 }
 
 .status-dot.loading {
@@ -238,10 +347,10 @@ body {
 
 .pick-banner {
   position: absolute;
-  top: max(144px, calc(env(safe-area-inset-top) + 134px));
+  top: max(148px, calc(env(safe-area-inset-top) + 136px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 25;
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -264,17 +373,29 @@ body {
   cursor: pointer;
 }
 
-/* Locate Me FAB */
-.locate-fab {
+/* Floating Right Controls */
+.right-fabs {
   position: absolute;
   right: 14px;
-  bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px));
+  bottom: max(195px, calc(env(safe-area-inset-bottom) + 185px));
   z-index: 20;
-  width: 48px;
-  height: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: bottom 0.2s ease;
+}
+
+.right-fabs.tray-collapsed {
+  bottom: max(74px, calc(env(safe-area-inset-bottom) + 64px));
+}
+
+.circle-fab {
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--border);
   background: var(--surface);
+  backdrop-filter: blur(10px);
   color: var(--navy);
   box-shadow: var(--shadow-lg);
   display: grid;
@@ -282,70 +403,218 @@ body {
   cursor: pointer;
 }
 
-.locate-fab:hover {
-  background: var(--navy-soft);
+.circle-fab:hover {
+  background: var(--blue-soft);
 }
 
-/* Minimal Bottom Dock */
-.bottom-dock {
+/* Swipeable Bottom Deals Carousel Tray */
+.bottom-tray {
   position: absolute;
-  left: 50%;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 22;
+  padding: 0 12px max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.tray-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tray-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.tray-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px;
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: var(--shadow-lg);
-  max-width: calc(100vw - 24px);
-}
-
-.dock-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
+  backdrop-filter: blur(12px);
   color: var(--ink);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 7px 13px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.online-bridge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
   font-weight: 600;
-  padding: 9px 14px;
+  padding: 7px 13px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.online-bridge-pill:hover {
+  background: var(--blue);
+}
+
+.tray-ghost-btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  color: var(--navy);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   white-space: nowrap;
 }
 
-.dock-btn:hover {
-  background: var(--surface-alt);
+.tray-ghost-btn:hover {
+  background: var(--blue-soft);
 }
 
-.dock-count {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--navy);
-  color: #ffffff;
+.deal-carousel {
+  pointer-events: auto;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.deal-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.deal-carousel.collapsed {
+  display: none;
+}
+
+.deal-tile {
+  scroll-snap-align: start;
+  flex: 0 0 248px;
+  background: var(--surface-solid);
+  border: 1.5px solid var(--border);
+  border-radius: 15px;
+  padding: 12px 13px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.deal-tile:hover {
+  border-color: var(--blue);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.deal-tile.selected {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 2px rgba(11, 37, 69, 0.16), var(--shadow-lg);
+}
+
+.deal-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.saving-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.saving-pill.card-type {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.saving-pill.voucher-type {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.tile-dist {
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
-/* Spacious Google-Maps-style selected pin sheet */
+.tile-name {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-offer {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tile-empty {
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Focused Selected Place Sheet */
 .place-sheet {
   position: absolute;
   left: 50%;
   bottom: max(14px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(440px, calc(100vw - 20px));
-  z-index: 30;
-  background: var(--surface);
-  border-radius: 18px;
+  z-index: 35;
+  background: var(--surface-solid);
+  border-radius: 20px;
   padding: 16px 18px 18px;
   box-shadow: var(--shadow-lg);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--border);
 }
 
 .place-sheet-top {
@@ -358,22 +627,23 @@ body {
 .place-sheet-badges {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
 .cat-badge {
   display: inline-block;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: 6px;
   color: #ffffff;
 }
 
 .dist-label {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -392,24 +662,25 @@ body {
 }
 
 .card-title {
-  margin: 8px 0 6px;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.25;
+  margin: 9px 0 7px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
 .card-offer-box {
-  background: var(--navy-soft);
+  background: var(--blue-soft);
   color: var(--navy);
-  border-radius: 10px;
-  padding: 9px 12px;
+  border-radius: 11px;
+  padding: 10px 13px;
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.4;
 }
 
 .card-meta {
-  margin: 9px 0 13px;
+  margin: 9px 0 14px;
   font-size: 12.5px;
   color: var(--ink-muted);
   line-height: 1.45;
@@ -426,7 +697,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 10px 13px;
-  border-radius: 10px;
+  border-radius: 11px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -448,7 +719,7 @@ body {
 }
 
 .action-btn.secondary {
-  background: var(--surface);
+  background: var(--surface-solid);
   color: var(--ink);
 }
 
@@ -460,12 +731,12 @@ body {
   width: 100%;
 }
 
-/* Slide-over drawer */
+/* Slide-over Drawer */
 .drawer-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 40;
-  background: rgba(15, 23, 42, 0.32);
+  z-index: 45;
+  background: rgba(15, 23, 42, 0.34);
   backdrop-filter: blur(2px);
 }
 
@@ -474,10 +745,10 @@ body {
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(420px, 100vw);
-  z-index: 50;
-  background: var(--surface);
-  box-shadow: -8px 0 30px rgba(15, 23, 42, 0.18);
+  width: min(430px, 100vw);
+  z-index: 55;
+  background: var(--surface-solid);
+  box-shadow: -8px 0 32px rgba(15, 23, 42, 0.2);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -494,9 +765,7 @@ body {
 
 .drawer-tabs {
   display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: 5px;
 }
 
 .dtab {
@@ -506,7 +775,7 @@ body {
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-muted);
-  padding: 7px 11px;
+  padding: 7px 12px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -532,38 +801,31 @@ body {
 .dpanel-toolbar {
   padding: 12px 14px;
   border-bottom: 1px solid var(--border);
-  display: grid;
-  grid-template-columns: 1fr 122px;
-  gap: 8px;
-}
-
-.dpanel-toolbar.stacked {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.clean-input,
-.clean-select {
+.clean-input {
   width: 100%;
-  padding: 9px 11px;
+  padding: 9px 12px;
   border-radius: 10px;
   border: 1px solid var(--border-strong);
   font-family: inherit;
   font-size: 13px;
   color: var(--ink);
-  background: var(--surface);
+  background: var(--surface-solid);
 }
 
-.clean-input:focus,
-.clean-select:focus {
+.clean-input:focus {
   outline: none;
   border-color: var(--blue);
 }
 
-.seg-row {
+.seg-row,
+.chip-wrap {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
@@ -585,12 +847,6 @@ body {
   color: #ffffff;
 }
 
-.chip-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
 .card-list {
   flex: 1;
   overflow-y: auto;
@@ -602,15 +858,9 @@ body {
 
 .list-card {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 13px;
   padding: 12px 13px;
-  background: var(--surface);
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-}
-
-.list-card:hover {
-  border-color: var(--blue);
+  background: var(--surface-solid);
 }
 
 .list-card-top {
@@ -621,36 +871,15 @@ body {
 }
 
 .list-card-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
   font-size: 14px;
   font-weight: 700;
-}
-
-.list-card-name span:last-child {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .list-card-offer {
   margin: 5px 0 0;
   font-size: 12.5px;
-  color: var(--navy);
-  font-weight: 500;
+  color: var(--ink-muted);
   line-height: 1.4;
-}
-
-.list-card-sub {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--ink-soft);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 .list-card-actions {
@@ -747,10 +976,9 @@ body {
   padding: 36px 20px;
   color: var(--ink-soft);
   font-size: 13px;
-  line-height: 1.5;
 }
 
-/* Pulsing GPS dot marker */
+/* Pulsing GPS dot */
 .gps-dot {
   width: 16px;
   height: 16px;
@@ -767,7 +995,6 @@ body {
   100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
 }
 
-/* Move MapLibre zoom controls below top chips on desktop, hide on tiny mobile */
 .maplibregl-ctrl-top-right {
   top: 12px;
   right: 12px;
@@ -783,6 +1010,10 @@ body {
   .maplibregl-ctrl-top-right {
     display: none;
   }
+
+  .deal-tile {
+    flex: 0 0 225px;
+  }
 }
 
 </style>
@@ -792,66 +1023,86 @@ body {
     <!-- Full-screen vector street map -->
     <div id="map" class="map-canvas" aria-label="Blue Light Card UK discount map"></div>
 
-    <!-- Clean Google-Maps-style floating top bar -->
+    <!-- Floating Top Command Bar & Moment Strip -->
     <header class="top-chrome">
-      <form id="search-form" class="search-pill" autocomplete="off">
-        <span class="search-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="7" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-        </span>
-        <input
-          id="search-input"
-          type="text"
-          placeholder="Search postcode, town, or brand..."
-          aria-label="Search UK postcode, town, or brand"
-        />
-        <button id="clear-search-btn" type="button" class="clear-btn hidden" aria-label="Clear search">&times;</button>
-        <button type="submit" class="go-btn">Go</button>
-      </form>
+      <div class="search-wrap">
+        <form id="search-form" class="search-pill" autocomplete="off">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="What do you need? (coffee, tyres, trainers, M1 1AE...)"
+            aria-label="Search what you need, a brand, or a UK postcode"
+          />
+          <button id="clear-search-btn" type="button" class="clear-btn hidden" aria-label="Clear search">&times;</button>
+          <button type="submit" class="go-btn">Go</button>
+        </form>
 
-      <div id="category-chips" class="chip-strip" role="group" aria-label="Filter categories"></div>
+        <!-- Instant Smart Intent Dropdown -->
+        <div id="smart-dropdown" class="smart-dropdown hidden" role="listbox" aria-label="Quick matches"></div>
+      </div>
+
+      <!-- One-Tap "Right Now" Moments -->
+      <div id="moment-strip" class="moment-strip" role="group" aria-label="What do you need right now?"></div>
     </header>
 
-    <!-- Subtle top-center status pill -->
+    <!-- Compact floating status pill (auto-updates with map view) -->
     <div id="status-pill" class="status-pill" role="status" aria-live="polite">
       <span id="status-dot" class="status-dot loading"></span>
-      <span id="status-text">Locating you...</span>
+      <span id="status-text">Finding your location...</span>
     </div>
 
-    <!-- Pick-on-map helper banner -->
+    <!-- Tap-to-place local pin helper banner -->
     <div id="pick-banner" class="pick-banner hidden" role="status">
-      Tap anywhere on the map to place your local BLC deal
+      Tap the map to drop your local BLC deal
       <button id="cancel-pick-btn" type="button">Cancel</button>
     </div>
 
-    <!-- Floating GPS Locate Me button -->
-    <button id="locate-btn" type="button" class="locate-fab" title="Go to my location" aria-label="Go to my location">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="3.5" />
-        <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
-      </svg>
-    </button>
+    <!-- Right-side compact map controls (GPS + Menu/Tools) -->
+    <div class="right-fabs">
+      <button id="locate-btn" type="button" class="circle-fab" title="Go to my live GPS location" aria-label="Go to my live GPS location">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.5" />
+          <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
+        </svg>
+      </button>
+      <button id="tools-btn" type="button" class="circle-fab" title="Export to Google Maps or add local deals" aria-label="Export to Google Maps or add local deals">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </div>
 
-    <!-- Minimal floating bottom pill dock -->
-    <nav id="bottom-dock" class="bottom-dock" aria-label="Map tools">
-      <button id="dock-list" type="button" class="dock-btn">
-        <span>Nearby</span>
-        <span id="dock-count" class="dock-count">0</span>
-      </button>
-      <button id="dock-digital" type="button" class="dock-btn">
-        <span>Online Deals</span>
-      </button>
-      <button id="dock-more" type="button" class="dock-btn">
-        <span>Add / Export</span>
-      </button>
-    </nav>
+    <!-- Bottom Swipeable "Deals in View" Strip (Unique, fast glanceable discovery!) -->
+    <section id="bottom-tray" class="bottom-tray" aria-label="Deals in view">
+      <div class="tray-bar">
+        <div class="tray-bar-left">
+          <button id="tray-toggle-btn" type="button" class="tray-pill">
+            <span id="tray-title">0 deals here</span>
+            <span id="tray-chevron" aria-hidden="true">&#9662;</span>
+          </button>
+          <button id="online-bridge-btn" type="button" class="online-bridge-pill">
+            <span id="online-bridge-text">Online deals</span> &rarr;
+          </button>
+        </div>
+        <button id="quick-kml-btn" type="button" class="tray-ghost-btn" title="Export visible deals to Google My Maps (.kml)">
+          Google Maps KML
+        </button>
+      </div>
 
-    <!-- Clean Google-Maps-style selected place card -->
+      <div id="deal-carousel" class="deal-carousel" role="list" aria-label="Swipe through nearby deals"></div>
+    </section>
+
+    <!-- Focused Place Detail Sheet (opens when tapping any pin or carousel card) -->
     <section id="place-card" class="place-sheet hidden" aria-label="Selected discount details">
       <div class="place-sheet-top">
         <div class="place-sheet-badges">
+          <span id="card-saving" class="saving-pill">20% OFF</span>
           <span id="card-cat" class="cat-badge">Food</span>
           <span id="card-dist" class="dist-label"></span>
         </div>
@@ -866,36 +1117,21 @@ body {
       </div>
     </section>
 
-    <!-- Slide-over Drawer (only opens when user taps Nearby / Online Deals / Add & Export) -->
+    <!-- Clean Slide-over Drawer (Online Deals + Add Local + Export) -->
     <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
-    <aside id="drawer" class="drawer hidden" aria-label="Deals and tools">
+    <aside id="drawer" class="drawer hidden" aria-label="Online deals and tools">
       <div class="drawer-header">
         <div class="drawer-tabs" role="tablist">
-          <button type="button" class="dtab active" data-dtab="nearby">Nearby (<span id="dtab-nearby-count">0</span>)</button>
-          <button type="button" class="dtab" data-dtab="digital">Online &amp; All (<span id="dtab-digital-count">0</span>)</button>
-          <button type="button" class="dtab" data-dtab="tools">Add / Google Maps</button>
+          <button type="button" class="dtab active" data-dtab="digital">Online &amp; All (<span id="dtab-digital-count">0</span>)</button>
+          <button type="button" class="dtab" data-dtab="tools">Add Local / Export</button>
         </div>
         <button id="drawer-close" type="button" class="close-x" aria-label="Close panel">&times;</button>
       </div>
 
-      <!-- Drawer Panel 1: Nearby in current map view -->
-      <div id="dpanel-nearby" class="dpanel active">
+      <!-- Drawer Panel 1: Online & All 629 Brands -->
+      <div id="dpanel-digital" class="dpanel active">
         <div class="dpanel-toolbar">
-          <input id="nearby-filter" type="search" class="clean-input" placeholder="Filter stores in this view..." />
-          <select id="redemption-select" class="clean-select" aria-label="Redemption type">
-            <option value="all">All types</option>
-            <option value="in-store">Show card</option>
-            <option value="shopping-card">Shopping Card</option>
-            <option value="voucher">Voucher</option>
-          </select>
-        </div>
-        <div id="nearby-list" class="card-list"></div>
-      </div>
-
-      <!-- Drawer Panel 2: Digital & All 629 Brands -->
-      <div id="dpanel-digital" class="dpanel">
-        <div class="dpanel-toolbar stacked">
-          <input id="digital-search" type="search" class="clean-input" placeholder="Search all 629 physical &amp; online brands (ASOS, Dyson, Jet2...)" />
+          <input id="digital-search" type="search" class="clean-input" placeholder="Search 629 brands or needs (flights, glasses, ASOS...)" />
           <div id="digital-modes" class="seg-row">
             <button type="button" class="seg-btn active" data-mode="all">All</button>
             <button type="button" class="seg-btn" data-mode="digital">Online only</button>
@@ -907,11 +1143,11 @@ body {
         <div id="digital-list" class="card-list"></div>
       </div>
 
-      <!-- Drawer Panel 3: Export to Google Maps + Add Local BLC Deals -->
+      <!-- Drawer Panel 2: Export to Google Maps + Add Local BLC Deals -->
       <div id="dpanel-tools" class="dpanel tools-scroll">
         <section class="tool-block">
-          <h3>Overlay inside Google Maps app</h3>
-          <p class="tool-copy">Export the <strong id="export-pin-count">0</strong> deals currently on your map as a colour-coded <code>.kml</code> file, then import it once into <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">Google My Maps</a> to see them directly in Google Maps on your phone (<strong>You / Saved &rarr; Maps</strong>).</p>
+          <h3>Load into Google Maps app</h3>
+          <p class="tool-copy">Export the <strong id="export-pin-count">0</strong> deals currently on screen as a colour-coded <code>.kml</code> file, upload it at <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">Google My Maps</a>, then toggle it inside Google Maps on your phone (<strong>You / Saved &rarr; Maps</strong>).</p>
           <div class="tool-btn-row">
             <button id="btn-kml" type="button" class="action-btn primary">Export Google Maps (.kml)</button>
             <button id="btn-geojson" type="button" class="action-btn secondary">.geojson</button>
@@ -920,8 +1156,8 @@ body {
         </section>
 
         <section class="tool-block">
-          <h3>Add local &ldquo;Near You&rdquo; BLC deals</h3>
-          <p class="tool-copy">BLC's local independent deals are app-only. Drop a pin on the map or paste <code>Name | Postcode | Offer</code> lines below.</p>
+          <h3>Add local &ldquo;Near You&rdquo; BLC spots</h3>
+          <p class="tool-copy">Drop a pin directly on the map or paste <code>Name | Postcode | Offer</code> lines from your BLC app.</p>
           <button id="btn-pick-map" type="button" class="action-btn secondary full">Tap map to place a local pin</button>
 
           <form id="bulk-form" class="mini-form">
@@ -941,7 +1177,7 @@ body {
         </section>
 
         <section class="tool-block">
-          <h3>Add a missing UK chain</h3>
+          <h3>Add any UK chain</h3>
           <form id="extra-brand-form" class="mini-form">
             <input id="eb-name" type="text" class="clean-input" placeholder="Chain name (e.g. Greggs)" required />
             <input id="eb-offer" type="text" class="clean-input" placeholder="Offer summary" required />
@@ -3857,6 +4093,58 @@ ${folderBlocks.join("\n")}
 
   const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/bright";
 
+  // Real-life UK key-worker moments (intuitive alternative to dry directory categories!)
+  const MOMENTS = [
+    { id: "all", label: "Everything", digitalCat: "all" },
+    { id: "shift-fuel", label: "Shift Fuel", digitalCat: "food-delivery", subcategories: ["Coffee & Food on the Go", "Takeaway"] },
+    { id: "dinner", label: "Dinner & Pubs", digitalCat: "food-delivery", subcategories: ["Casual Dining", "Pubs & Carvery"] },
+    { id: "weekly-shop", label: "Weekly Shop", digitalCat: "food-delivery", categories: ["supermarkets"] },
+    { id: "car", label: "Car & Commute", digitalCat: "travel", categories: ["motoring"] },
+    { id: "days-off", label: "Days Off", digitalCat: "travel", categories: ["leisure"] },
+    { id: "high-street", label: "High Street & Tech", digitalCat: "tech", categories: ["retail"] },
+    { id: "flash-card", label: "Flash Card Only", digitalCat: "all", flashOnly: true },
+  ];
+
+  // Plain-English everyday need synonyms -> matched brands/categories/keywords
+  const NEED_SYNONYMS = {
+    coffee: { label: "Coffee & Cafes", keywords: ["starbucks", "costa", "caffe nero", "caffè nero", "pret", "tim hortons", "nespresso", "hotel chocolat", "krispy kreme"], digitalCat: "food-delivery" },
+    lunch: { label: "Quick Lunch & Bites", keywords: ["pret", "wasabi", "starbucks", "kfc", "burger king", "five guys", "wingstop", "popeyes", "marks & spencer", "tesco", "sainsbury", "boots"], digitalCat: "food-delivery" },
+    pizza: { label: "Pizza", keywords: ["pizza", "domino", "papa john", "prezzo", "ask italian", "zizzi", "bella italia"], digitalCat: "food-delivery" },
+    burger: { label: "Burgers & Chicken", keywords: ["five guys", "burger king", "kfc", "popeyes", "wingstop", "nando", "frankie"], digitalCat: "food-delivery" },
+    pub: { label: "Pubs & Carvery", keywords: ["greene king", "marston", "harvester", "toby carvery", "chef & brewer", "flaming grill", "sizzling", "ember", "beefeater", "hungry horse"], digitalCat: "food-delivery" },
+    food: { label: "Food & Dining", moment: "dinner", digitalCat: "food-delivery" },
+    groceries: { label: "Supermarkets & Groceries", moment: "weekly-shop", digitalCat: "food-delivery" },
+    supermarket: { label: "Supermarkets", moment: "weekly-shop", digitalCat: "food-delivery" },
+    tyres: { label: "Tyres, MOT & Car Service", keywords: ["kwik fit", "ats", "national tyres", "protyre", "just tyres", "halfords", "euro car", "gsf"], digitalCat: "travel" },
+    mot: { label: "MOT & Car Servicing", keywords: ["kwik fit", "halfords", "ats", "protyre", "national tyres"], digitalCat: "travel" },
+    fuel: { label: "Fuel & Petrol", keywords: ["esso"], digitalCat: "travel" },
+    petrol: { label: "Fuel & Petrol", keywords: ["esso"], digitalCat: "travel" },
+    car: { label: "Car & Motoring", moment: "car", digitalCat: "travel" },
+    cinema: { label: "Cinema Tickets", keywords: ["odeon", "cineworld", "vue", "picturehouse", "showcase", "the light"], digitalCat: "travel" },
+    film: { label: "Cinema Tickets", keywords: ["odeon", "cineworld", "vue", "picturehouse", "showcase", "the light"], digitalCat: "travel" },
+    gym: { label: "Gyms & Fitness", keywords: ["puregym", "the gym", "nuffield", "bannatyne", "gymshark", "gym king", "peloton", "myprotein"], digitalCat: "fashion-online" },
+    hotel: { label: "Hotels & Stays", keywords: ["premier inn", "travelodge", "hilton", "best western", "malmaison", "booking", "hotels.com", "airbnb", "expedia"], digitalCat: "travel" },
+    holiday: { label: "Holidays & Flights", keywords: ["tui", "jet2", "easyjet", "british airways", "virgin", "booking", "expedia", "haven", "butlin", "parkdean", "hoseasons", "loveholidays"], digitalCat: "travel" },
+    flights: { label: "Flights & Airport Parking", keywords: ["british airways", "virgin atlantic", "ryanair", "qatar", "turkish", "airport parking", "holiday extras", "purple parking"], digitalCat: "travel" },
+    train: { label: "Trains & Railcards", keywords: ["trainpal", "railcard", "eurostar", "national express", "omio"], digitalCat: "travel" },
+    trainers: { label: "Trainers & Footwear", keywords: ["jd sports", "nike", "adidas", "schuh", "clarks", "foot locker", "footasylum", "office", "skechers", "vans", "new balance", "dr. martens", "size?", "offspring"], digitalCat: "fashion-online" },
+    shoes: { label: "Shoes & Boots", keywords: ["clarks", "schuh", "office", "dune", "kurt geiger", "pavers", "dr. martens", "timberland", "charles clinkard", "jones", "jd sports"], digitalCat: "fashion-online" },
+    clothes: { label: "Fashion & Clothing", keywords: ["new look", "primark", "next", "zara", "h&m", "river island", "matalan", "tk maxx", "asos", "boohoo", "mango", "superdry"], digitalCat: "fashion-online" },
+    diy: { label: "DIY, Tools & Garden", keywords: ["b&q", "screwfix", "wickes", "homebase", "travis perkins", "brewers", "topps tiles", "dunelm", "the range"], digitalCat: "home-gifts" },
+    tech: { label: "Tech, Laptops & Phones", keywords: ["currys", "apple", "samsung", "dell", "hp", "lenovo", "ao", "dyson", "shark", "ninja", "bose", "sony", "ee", "o2", "vodafone", "three"], digitalCat: "tech" },
+    laptop: { label: "Laptops & Tech", keywords: ["currys", "apple", "dell", "hp", "lenovo", "laptops direct", "samsung", "ao"], digitalCat: "tech" },
+    phone: { label: "Mobile Plans & Phones", keywords: ["ee", "o2", "vodafone", "three", "carphone", "apple", "samsung", "id mobile", "mobiles.co.uk"], digitalCat: "tech" },
+    flowers: { label: "Flowers & Gifts", keywords: ["bloom & wild", "interflora", "appleyard", "prestige flowers", "eflorist", "bunches", "serenata", "moonpig", "funky pigeon", "notonthehighstreet"], digitalCat: "home-gifts" },
+    gifts: { label: "Gifts, Cards & Treats", keywords: ["moonpig", "funky pigeon", "notonthehighstreet", "buyagift", "virgin experience", "red letter", "hotel chocolat", "pandora", "oliver bonas", "card factory", "etsy"], digitalCat: "home-gifts" },
+    glasses: { label: "Glasses & Opticians", keywords: ["vision express", "glasses direct", "boots", "ray-ban", "sunglass hut", "oakley", "feel good contacts", "lenstore"], digitalCat: "beauty-health" },
+    beauty: { label: "Health, Beauty & Fragrance", keywords: ["boots", "superdrug", "sephora", "space nk", "lush", "the body shop", "rituals", "the perfume shop", "the fragrance shop", "lookfantastic", "cult beauty"], digitalCat: "beauty-health" },
+    pets: { label: "Pets & Supplies", keywords: ["pets at home", "zooplus", "forthglade", "pooch & mutt", "lily's kitchen", "pet drugs", "yumove"], digitalCat: "home-gifts" },
+    toys: { label: "Toys & Kids", keywords: ["smyths", "the entertainer", "lego", "hamleys", "disney", "hobbycraft", "jellycat", "tonies", "jojo maman"], digitalCat: "home-gifts" },
+    camping: { label: "Outdoor & Camping", keywords: ["go outdoors", "blacks", "millets", "mountain warehouse", "cotswold outdoor", "decathlon", "regatta", "trespass", "the north face", "tentbox"], digitalCat: "fashion-online" },
+    bike: { label: "Bikes & Cycling", keywords: ["halfords", "evans cycles", "decathlon", "tredz"], digitalCat: "fashion-online" },
+    delivery: { label: "Food Delivery & Meal Kits", keywords: ["deliveroo", "just eat", "uber eats", "hellofresh", "gousto", "ocado", "gopuff", "domino", "papa john"], digitalCat: "food-delivery" },
+  };
+
   const UK_CITY_PRESETS = {
     london: { lat: 51.5074, lon: -0.1278, label: "London" },
     manchester: { lat: 53.4808, lon: -2.2426, label: "Manchester" },
@@ -3893,9 +4181,9 @@ ${folderBlocks.join("\n")}
     compiledBrands: [],
     allBrands: [],
     digitalCategories: {},
-    activeCategories: new Set(),
-    brandFilter: "",
-    redemptionFilter: "all",
+    activeMoment: "all",
+    needFilter: null, // { label, keywords }
+    textFilter: "",
     digitalSearch: "",
     digitalMode: "all",
     digitalCategory: "all",
@@ -3904,6 +4192,7 @@ ${folderBlocks.join("\n")}
     customPins: [],
     userGps: null,
     selectedPlace: null,
+    trayCollapsed: false,
     fetchedBounds: null,
     pickMode: false,
     abortController: null,
@@ -3913,24 +4202,32 @@ ${folderBlocks.join("\n")}
 
   let map;
   let gpsMarker;
+  let gpsWatchId = null;
 
   const el = {
     searchForm: document.getElementById("search-form"),
     searchInput: document.getElementById("search-input"),
     clearSearchBtn: document.getElementById("clear-search-btn"),
-    categoryChips: document.getElementById("category-chips"),
+    smartDropdown: document.getElementById("smart-dropdown"),
+    momentStrip: document.getElementById("moment-strip"),
     statusPill: document.getElementById("status-pill"),
     statusDot: document.getElementById("status-dot"),
     statusText: document.getElementById("status-text"),
     pickBanner: document.getElementById("pick-banner"),
     cancelPickBtn: document.getElementById("cancel-pick-btn"),
+    rightFabs: document.querySelector(".right-fabs"),
     locateBtn: document.getElementById("locate-btn"),
-    bottomDock: document.getElementById("bottom-dock"),
-    dockList: document.getElementById("dock-list"),
-    dockDigital: document.getElementById("dock-digital"),
-    dockMore: document.getElementById("dock-more"),
-    dockCount: document.getElementById("dock-count"),
+    toolsBtn: document.getElementById("tools-btn"),
+    bottomTray: document.getElementById("bottom-tray"),
+    trayToggleBtn: document.getElementById("tray-toggle-btn"),
+    trayTitle: document.getElementById("tray-title"),
+    trayChevron: document.getElementById("tray-chevron"),
+    onlineBridgeBtn: document.getElementById("online-bridge-btn"),
+    onlineBridgeText: document.getElementById("online-bridge-text"),
+    quickKmlBtn: document.getElementById("quick-kml-btn"),
+    dealCarousel: document.getElementById("deal-carousel"),
     placeCard: document.getElementById("place-card"),
+    cardSaving: document.getElementById("card-saving"),
     cardCat: document.getElementById("card-cat"),
     cardDist: document.getElementById("card-dist"),
     cardClose: document.getElementById("card-close"),
@@ -3944,11 +4241,7 @@ ${folderBlocks.join("\n")}
     drawerClose: document.getElementById("drawer-close"),
     dtabs: document.querySelectorAll(".dtab"),
     dpanels: document.querySelectorAll(".dpanel"),
-    dtabNearbyCount: document.getElementById("dtab-nearby-count"),
     dtabDigitalCount: document.getElementById("dtab-digital-count"),
-    nearbyFilter: document.getElementById("nearby-filter"),
-    redemptionSelect: document.getElementById("redemption-select"),
-    nearbyList: document.getElementById("nearby-list"),
     digitalSearch: document.getElementById("digital-search"),
     digitalModes: document.getElementById("digital-modes"),
     digitalCats: document.getElementById("digital-cats"),
@@ -3993,9 +4286,7 @@ ${folderBlocks.join("\n")}
   function saveStorage(key, val) {
     try {
       localStorage.setItem(key, JSON.stringify(val));
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 
   function haversineKm(lat1, lon1, lat2, lon2) {
@@ -4019,7 +4310,41 @@ ${folderBlocks.join("\n")}
   function setStatus(kind, text) {
     el.statusDot.className = "status-dot" + (kind ? " " + kind : "");
     el.statusText.textContent = text;
-    el.statusPill.classList.remove("hidden");
+  }
+
+  // Extract punchy headline saving badge from any offer string
+  function extractSavingBadge(offer, redemption) {
+    const text = String(offer || "");
+    const pct = text.match(/(\d+(?:\.\d+)?%)/);
+    const gbp = text.match(/(£\d+(?:\.\d+)?)/);
+    if (redemption === "shopping-card") {
+      return { text: pct ? `${pct[1]} CARD` : "SHOP CARD", cls: "card-type" };
+    }
+    if (redemption === "fuel-card") {
+      return { text: "FUEL CARD", cls: "voucher-type" };
+    }
+    if (pct) {
+      return { text: `${pct[1]} OFF`, cls: redemption === "voucher" ? "voucher-type" : "" };
+    }
+    if (gbp) {
+      return { text: `${gbp[1]} OFF`, cls: "voucher-type" };
+    }
+    if (redemption === "voucher") {
+      return { text: "VOUCHER", cls: "voucher-type" };
+    }
+    return { text: "BLC DEAL", cls: "" };
+  }
+
+  function matchNeedSynonym(rawQuery) {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return null;
+    if (NEED_SYNONYMS[q]) return { key: q, ...NEED_SYNONYMS[q] };
+    for (const [k, val] of Object.entries(NEED_SYNONYMS)) {
+      if (q.includes(k) || (q.length >= 3 && k.startsWith(q))) {
+        return { key: k, ...val };
+      }
+    }
+    return null;
   }
 
   async function loadCatalogs() {
@@ -4045,7 +4370,6 @@ ${folderBlocks.join("\n")}
       }
     }
     state.compiledBrands = state.brands.map((b) => ({ ...b, regex: new RegExp(b.osmRegex, "i") }));
-    state.activeCategories = new Set(Object.keys(state.categories));
 
     let allData = window.__EMBEDDED_ALL_BRANDS__ || null;
     if (!allData) {
@@ -4088,7 +4412,25 @@ ${folderBlocks.join("\n")}
         clusterRadius: 42,
       });
 
-      // Cluster circles
+      map.addSource("selected-highlight", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+
+      // Highlight ring behind selected pin
+      map.addLayer({
+        id: "selected-ring",
+        type: "circle",
+        source: "selected-highlight",
+        paint: {
+          "circle-radius": 20,
+          "circle-color": "#1d4ed8",
+          "circle-opacity": 0.24,
+          "circle-stroke-width": 2.5,
+          "circle-stroke-color": "#0b2545",
+        },
+      });
+
       map.addLayer({
         id: "clusters",
         type: "circle",
@@ -4112,12 +4454,9 @@ ${folderBlocks.join("\n")}
           "text-font": ["Noto Sans Bold"],
           "text-size": 12.5,
         },
-        paint: {
-          "text-color": "#ffffff",
-        },
+        paint: { "text-color": "#ffffff" },
       });
 
-      // Individual colour-coded store dots
       map.addLayer({
         id: "unclustered-point",
         type: "circle",
@@ -4131,12 +4470,11 @@ ${folderBlocks.join("\n")}
         },
       });
 
-      // Clean Google-Maps-style store name labels when zoomed in
       map.addLayer({
         id: "unclustered-label",
         type: "symbol",
         source: "blc-places",
-        minzoom: 14.2,
+        minzoom: 14.0,
         filter: ["!", ["has", "point_count"]],
         layout: {
           "text-field": ["get", "displayName"],
@@ -4153,33 +4491,24 @@ ${folderBlocks.join("\n")}
         },
       });
 
-      // Tap cluster to zoom in
       map.on("click", "clusters", (e) => {
         const feats = map.queryRenderedFeatures(e.point, { layers: ["clusters"] });
         if (!feats.length) return;
         const clusterId = feats[0].properties.cluster_id;
         map.getSource("blc-places").getClusterExpansionZoom(clusterId, (err, zoom) => {
           if (err) return;
-          map.easeTo({ center: feats[0].geometry.coordinates, zoom: Math.min(zoom + 0.5, 17) });
+          map.easeTo({ center: feats[0].geometry.coordinates, zoom: Math.min(zoom + 0.6, 17) });
         });
       });
 
-      // Tap store pin to open clean bottom detail sheet
-      map.on("click", "unclustered-point", (e) => {
-        if (state.pickMode) return;
-        const feat = e.features && e.features[0];
-        if (!feat) return;
-        const id = feat.properties.id;
-        const place = getAllPlaces().find((p) => p.id === id);
-        if (place) openPlaceCard(place);
-      });
-
-      map.on("click", "unclustered-label", (e) => {
-        if (state.pickMode) return;
-        const feat = e.features && e.features[0];
-        if (!feat) return;
-        const place = getAllPlaces().find((p) => p.id === feat.properties.id);
-        if (place) openPlaceCard(place);
+      ["unclustered-point", "unclustered-label"].forEach((layer) => {
+        map.on("click", layer, (e) => {
+          if (state.pickMode) return;
+          const feat = e.features && e.features[0];
+          if (!feat) return;
+          const place = getAllPlaces().find((p) => p.id === feat.properties.id);
+          if (place) selectPlace(place, false);
+        });
       });
 
       ["clusters", "unclustered-point", "unclustered-label"].forEach((layer) => {
@@ -4192,6 +4521,7 @@ ${folderBlocks.join("\n")}
       });
 
       map.on("click", (e) => {
+        hideDropdown();
         if (state.pickMode) {
           el.spLat.value = e.lngLat.lat.toFixed(6);
           el.spLon.value = e.lngLat.lng.toFixed(6);
@@ -4207,10 +4537,9 @@ ${folderBlocks.join("\n")}
         if (!hit.length) closePlaceCard();
       });
 
-      // Auto-scan whatever the user is looking at when panning/zooming!
       map.on("moveend", () => {
         clearTimeout(state.moveTimer);
-        state.moveTimer = setTimeout(() => maybeScanViewport(false), 420);
+        state.moveTimer = setTimeout(() => maybeScanViewport(false), 400);
       });
 
       renderAll();
@@ -4236,25 +4565,6 @@ ${folderBlocks.join("\n")}
     });
   }
 
-  async function detectUkIp() {
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 3200);
-      const r = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl.signal });
-      clearTimeout(t);
-      if (!r.ok) return null;
-      const g = await r.json();
-      const lat = Number(g.latitude);
-      const lon = Number(g.longitude);
-      if (Number.isFinite(lat) && Number.isFinite(lon) && isInsideUk(lat, lon)) {
-        return { lat, lon, label: g.city || "Near You" };
-      }
-    } catch {}
-    return null;
-  }
-
-  let gpsWatchId = null;
-
   function startLiveGpsWatch() {
     if (!navigator.geolocation || gpsWatchId !== null) return;
     gpsWatchId = navigator.geolocation.watchPosition(
@@ -4268,6 +4578,23 @@ ${folderBlocks.join("\n")}
     );
   }
 
+  async function detectUkIp() {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3200);
+      const r = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) return null;
+      const g = await r.json();
+      const lat = Number(g.latitude);
+      const lon = Number(g.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lon) && isInsideUk(lat, lon)) {
+        return { lat, lon };
+      }
+    } catch {}
+    return null;
+  }
+
   async function startInitialLocate() {
     setStatus("loading", "Finding your location...");
     try {
@@ -4275,8 +4602,8 @@ ${folderBlocks.join("\n")}
       state.userGps = gps;
       placeGpsMarker(gps.lat, gps.lon);
       startLiveGpsWatch();
-      saveStorage(LAST_LOC_KEY, { lat: gps.lat, lon: gps.lon });
-      map.jumpTo({ center: [gps.lon, gps.lat], zoom: 14.2 });
+      saveStorage(LAST_LOC_KEY, gps);
+      map.jumpTo({ center: [gps.lon, gps.lat], zoom: 14.3 });
       maybeScanViewport(true);
       return;
     } catch {}
@@ -4295,7 +4622,7 @@ ${folderBlocks.join("\n")}
       return;
     }
 
-    setStatus("warn", "Tap the GPS button or search a UK postcode");
+    setStatus("warn", "Tap GPS or type your postcode / what you need");
   }
 
   async function locateMeNow() {
@@ -4305,10 +4632,10 @@ ${folderBlocks.join("\n")}
       state.userGps = gps;
       placeGpsMarker(gps.lat, gps.lon);
       startLiveGpsWatch();
-      saveStorage(LAST_LOC_KEY, { lat: gps.lat, lon: gps.lon });
-      map.flyTo({ center: [gps.lon, gps.lat], zoom: 14.5, duration: 750 });
+      saveStorage(LAST_LOC_KEY, gps);
+      map.flyTo({ center: [gps.lon, gps.lat], zoom: 14.6, duration: 750 });
     } catch {
-      setStatus("error", "Location blocked — search a postcode or pan the map");
+      setStatus("error", "Location blocked — type your postcode or pan map");
     }
   }
 
@@ -4440,12 +4767,7 @@ ${folderBlocks.join("\n")}
 
   function boundsCoveredBy(inner, outer) {
     if (!outer) return false;
-    return (
-      inner.s >= outer.s &&
-      inner.w >= outer.w &&
-      inner.n <= outer.n &&
-      inner.e <= outer.e
-    );
+    return inner.s >= outer.s && inner.w >= outer.w && inner.n <= outer.n && inner.e <= outer.e;
   }
 
   async function maybeScanViewport(force) {
@@ -4460,7 +4782,6 @@ ${folderBlocks.join("\n")}
       return;
     }
 
-    // Save last viewed centre so reopening returns right where you were looking
     const c = map.getCenter();
     saveStorage(LAST_LOC_KEY, { lat: c.lat, lon: c.lng });
 
@@ -4469,7 +4790,6 @@ ${folderBlocks.join("\n")}
       return;
     }
 
-    // Pad viewport by 22% so tiny pans don't trigger constant reloads
     const latPad = (cur.n - cur.s) * 0.22;
     const lonPad = (cur.e - cur.w) * 0.22;
     const fetchBox = {
@@ -4523,7 +4843,7 @@ out center tags;`;
       ...pin,
       category: "custom",
       subcategory: "Local Independent",
-      redemption: "custom",
+      redemption: "in-store",
       brandName: pin.name,
       displayName: pin.name,
       blcUrl: "https://www.bluelightcard.co.uk/en/local-offers",
@@ -4532,26 +4852,49 @@ out center tags;`;
     return [...state.osmPlaces, ...customs];
   }
 
-  function getVisiblePlaces() {
-    const q = state.brandFilter.trim().toLowerCase();
-    const b = state.mapReady ? map.getBounds() : null;
-    return getAllPlaces().filter((p) => {
-      if (!state.activeCategories.has(p.category)) return false;
-      if (state.redemptionFilter !== "all" && p.redemption !== state.redemptionFilter) return false;
-      if (q && !`${p.displayName} ${p.brandName} ${p.offer} ${p.address}`.toLowerCase().includes(q)) return false;
-      if (b && !b.contains([p.lon, p.lat])) return false;
-      return true;
-    });
+  function matchesMomentAndNeed(p) {
+    const moment = MOMENTS.find((m) => m.id === state.activeMoment) || MOMENTS[0];
+    if (moment.flashOnly && p.redemption !== "in-store") return false;
+    if (moment.categories && p.category !== "custom" && !moment.categories.includes(p.category)) {
+      return false;
+    }
+    if (moment.subcategories && p.category !== "custom" && !moment.subcategories.includes(p.subcategory)) {
+      return false;
+    }
+    if (state.needFilter && state.needFilter.keywords) {
+      const hay = `${p.displayName} ${p.brandName} ${p.subcategory} ${p.offer}`.toLowerCase();
+      if (!state.needFilter.keywords.some((kw) => hay.includes(kw))) return false;
+    } else if (state.textFilter) {
+      const hay = `${p.displayName} ${p.brandName} ${p.offer} ${p.address} ${p.subcategory}`.toLowerCase();
+      if (!hay.includes(state.textFilter.toLowerCase())) return false;
+    }
+    return true;
   }
 
   function getFilteredMapPlaces() {
-    const q = state.brandFilter.trim().toLowerCase();
-    return getAllPlaces().filter((p) => {
-      if (!state.activeCategories.has(p.category)) return false;
-      if (state.redemptionFilter !== "all" && p.redemption !== state.redemptionFilter) return false;
-      if (q && !`${p.displayName} ${p.brandName} ${p.offer} ${p.address}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
+    return getAllPlaces().filter(matchesMomentAndNeed);
+  }
+
+  function getVisiblePlaces() {
+    const b = state.mapReady ? map.getBounds() : null;
+    return getFilteredMapPlaces().filter((p) => !b || b.contains([p.lon, p.lat]));
+  }
+
+  function getMatchingOnlineCount() {
+    const moment = MOMENTS.find((m) => m.id === state.activeMoment) || MOMENTS[0];
+    return state.allBrands.filter((b) => {
+      if (state.needFilter && state.needFilter.keywords) {
+        const hay = `${b.name} ${b.offer}`.toLowerCase();
+        return state.needFilter.keywords.some((kw) => hay.includes(kw));
+      }
+      if (state.textFilter) {
+        return `${b.name} ${b.offer}`.toLowerCase().includes(state.textFilter.toLowerCase());
+      }
+      if (moment.digitalCat && moment.digitalCat !== "all") {
+        return b.digitalCategory === moment.digitalCat && b.mode === "digital";
+      }
+      return b.mode === "digital";
+    }).length;
   }
 
   function updateMapGeoJson() {
@@ -4570,34 +4913,99 @@ out center tags;`;
         },
       })),
     });
+
+    if (map.getSource("selected-highlight")) {
+      const sel = state.selectedPlace;
+      map.getSource("selected-highlight").setData({
+        type: "FeatureCollection",
+        features: sel
+          ? [{ type: "Feature", geometry: { type: "Point", coordinates: [sel.lon, sel.lat] }, properties: {} }]
+          : [],
+      });
+    }
   }
 
-  function renderCategoryChips() {
-    el.categoryChips.innerHTML = Object.entries(state.categories)
-      .filter(([k]) => k !== "custom" || state.customPins.length > 0)
-      .map(([k, meta]) => {
-        const on = state.activeCategories.has(k);
-        return `<button type="button" class="chip ${on ? "" : "off"}" data-cat="${esc(k)}">
-          <span class="dot" style="background:${esc(meta.color)}"></span>
-          <span>${esc(meta.shortLabel || meta.label)}</span>
-        </button>`;
-      })
-      .join("");
+  function renderMoments() {
+    el.momentStrip.innerHTML = MOMENTS.map((m) => {
+      const active = state.activeMoment === m.id;
+      return `<button type="button" class="moment-chip ${m.flashOnly ? "flash-only" : ""} ${
+        active ? "active" : ""
+      }" data-moment="${esc(m.id)}">${esc(m.label)}</button>`;
+    }).join("");
 
-    el.categoryChips.querySelectorAll(".chip").forEach((btn) => {
+    el.momentStrip.querySelectorAll(".moment-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const k = btn.dataset.cat;
-        if (state.activeCategories.has(k)) state.activeCategories.delete(k);
-        else state.activeCategories.add(k);
+        state.activeMoment = btn.dataset.moment;
+        state.needFilter = null;
+        state.textFilter = "";
+        el.searchInput.value = "";
+        el.clearSearchBtn.classList.add("hidden");
         renderAll();
       });
     });
   }
 
-  function openPlaceCard(p) {
+  function renderCarousel(inView) {
+    const labelPrefix = state.needFilter
+      ? state.needFilter.label
+      : state.textFilter
+      ? `"${state.textFilter}"`
+      : (MOMENTS.find((m) => m.id === state.activeMoment) || MOMENTS[0]).label;
+
+    el.trayTitle.textContent = `${inView.length} deal${inView.length === 1 ? "" : "s"} here`;
+    el.exportPinCount.textContent = String(inView.length);
+
+    const onlineCount = getMatchingOnlineCount();
+    el.onlineBridgeText.textContent =
+      state.activeMoment === "all" && !state.needFilter && !state.textFilter
+        ? `+ ${onlineCount} online deals`
+        : `+ ${onlineCount} online`;
+
+    if (state.mapReady && map.getZoom() >= MIN_SCAN_ZOOM) {
+      setStatus("ok", `${inView.length} ${labelPrefix === "Everything" ? "BLC" : labelPrefix} deal${inView.length === 1 ? "" : "s"} in view`);
+    }
+
+    if (!inView.length) {
+      el.dealCarousel.innerHTML = `<div class="tile-empty">No matching physical deals in this view — pan the map or tap <strong>${esc(
+        el.onlineBridgeText.textContent
+      )}</strong> for digital Blue Light Card offers.</div>`;
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    inView.slice(0, 60).forEach((p) => {
+      const badge = extractSavingBadge(p.offer, p.redemption);
+      const isSel = state.selectedPlace && state.selectedPlace.id === p.id;
+      const tile = document.createElement("article");
+      tile.className = "deal-tile" + (isSel ? " selected" : "");
+      tile.setAttribute("role", "listitem");
+      tile.innerHTML = `
+        <div class="deal-tile-top">
+          <span class="saving-pill ${badge.cls}">${esc(badge.text)}</span>
+          <span class="tile-dist">${formatMiles(p.distanceKm)}</span>
+        </div>
+        <h3 class="tile-name">${esc(p.displayName)}</h3>
+        <p class="tile-offer">${esc(p.offer)}</p>
+      `;
+      tile.addEventListener("click", () => selectPlace(p, true));
+      frag.appendChild(tile);
+    });
+    el.dealCarousel.innerHTML = "";
+    el.dealCarousel.appendChild(frag);
+  }
+
+  function selectPlace(p, fly) {
     state.selectedPlace = p;
+    updateMapGeoJson();
+    if (fly) {
+      map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15.8), duration: 550 });
+    }
     const cat = state.categories[p.category] || { shortLabel: p.category, color: "#1D4ED8" };
+    const badge = extractSavingBadge(p.offer, p.redemption);
     const redLabel = window.BlcExporter.REDEMPTION_LABELS[p.redemption] || p.redemption || "";
+
+    el.cardSaving.textContent = badge.text;
+    el.cardSaving.className = "saving-pill " + badge.cls;
     el.cardCat.textContent = cat.shortLabel || cat.label;
     el.cardCat.style.background = cat.color;
     el.cardDist.textContent = formatMiles(p.distanceKm);
@@ -4608,58 +5016,172 @@ out center tags;`;
       `${p.displayName} ${p.lat.toFixed(6)},${p.lon.toFixed(6)}`
     )}`;
     el.cardBlc.href = p.blcUrl || "https://www.bluelightcard.co.uk/en/our-brands";
+
     el.placeCard.classList.remove("hidden");
-    el.bottomDock.classList.add("hidden");
+    el.bottomTray.classList.add("hidden");
   }
 
   function closePlaceCard() {
+    if (!state.selectedPlace) return;
     state.selectedPlace = null;
+    updateMapGeoJson();
     el.placeCard.classList.add("hidden");
-    el.bottomDock.classList.remove("hidden");
+    el.bottomTray.classList.remove("hidden");
   }
 
-  function renderNearbyDrawer(inView) {
-    el.dockCount.textContent = String(inView.length);
-    el.dtabNearbyCount.textContent = String(inView.length);
-    el.exportPinCount.textContent = String(inView.length);
-
-    if (state.mapReady && map.getZoom() >= MIN_SCAN_ZOOM) {
-      setStatus("ok", `${inView.length} BLC deal${inView.length === 1 ? "" : "s"} in view`);
-    }
-
-    if (!inView.length) {
-      el.nearbyList.innerHTML = `<div class="empty-box">No deals in this view.<br />Pan to a high street, zoom out slightly, or clear filters.</div>`;
+  // Instant Smart Typeahead Dropdown as user types needs / brands / postcodes
+  function renderSmartDropdown(raw) {
+    const q = raw.trim();
+    if (q.length < 2) {
+      hideDropdown();
       return;
     }
+    const low = q.toLowerCase();
+    const sections = [];
 
-    const frag = document.createDocumentFragment();
-    inView.slice(0, 200).forEach((p) => {
-      const cat = state.categories[p.category] || { color: "#1D4ED8" };
-      const card = document.createElement("article");
-      card.className = "list-card";
-      card.innerHTML = `
-        <div class="list-card-top">
-          <div class="list-card-name">
-            <span class="dot" style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${esc(cat.color)}"></span>
-            <span>${esc(p.displayName)}</span>
-          </div>
-          <span class="dist-label">${formatMiles(p.distanceKm)}</span>
-        </div>
-        <p class="list-card-offer">${esc(p.offer)}</p>
-        <div class="list-card-sub">
-          <span class="mini-pill">${esc(window.BlcExporter.REDEMPTION_LABELS[p.redemption] || "")}</span>
-          <span>${esc(p.address || p.subcategory || "")}</span>
-        </div>
-      `;
-      card.addEventListener("click", () => {
-        closeDrawer();
-        map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 16), duration: 600 });
-        openPlaceCard(p);
+    // 1. Plain-English need match (e.g., "coffee", "tyres", "trainers", "flowers")
+    const need = matchNeedSynonym(low);
+    if (need) {
+      sections.push(
+        `<div class="drop-group-title">Smart Match</div>` +
+          `<button type="button" class="drop-item" data-action="need" data-key="${esc(need.key)}">
+            <span class="drop-item-main">
+              <span class="drop-item-title">Find ${esc(need.label)}</span>
+              <span class="drop-item-sub">Filter map pins &amp; online Blue Light deals</span>
+            </span>
+            <span class="drop-tag green">Map + Online</span>
+          </button>`
+      );
+    }
+
+    // 2. Nearby physical matches in current view
+    const nearbyHits = getAllPlaces()
+      .filter((p) => `${p.displayName} ${p.brandName}`.toLowerCase().includes(low))
+      .slice(0, 3);
+    if (nearbyHits.length) {
+      sections.push(
+        `<div class="drop-group-title">On Map Nearby</div>` +
+          nearbyHits
+            .map(
+              (p) => `<button type="button" class="drop-item" data-action="place" data-id="${esc(p.id)}">
+                <span class="drop-item-main">
+                  <span class="drop-item-title">${esc(p.displayName)}</span>
+                  <span class="drop-item-sub">${esc(p.offer)}</span>
+                </span>
+                <span class="drop-tag green">${formatMiles(p.distanceKm)}</span>
+              </button>`
+            )
+            .join("")
+      );
+    }
+
+    // 3. Online & All 629 BLC brand matches
+    const brandHits = state.allBrands
+      .filter((b) => b.name.toLowerCase().includes(low))
+      .slice(0, 4);
+    if (brandHits.length) {
+      sections.push(
+        `<div class="drop-group-title">Blue Light Card Brands</div>` +
+          brandHits
+            .map(
+              (b) => `<button type="button" class="drop-item" data-action="brand" data-name="${esc(b.name)}" data-mode="${esc(b.mode)}">
+                <span class="drop-item-main">
+                  <span class="drop-item-title">${esc(b.name)}</span>
+                  <span class="drop-item-sub">${esc(b.offer)}</span>
+                </span>
+                <span class="drop-tag">${b.mode === "digital" ? "Online" : "In-store"}</span>
+              </button>`
+            )
+            .join("")
+      );
+    }
+
+    // 4. Jump to UK town/postcode option
+    sections.push(
+      `<div class="drop-group-title">UK Location</div>` +
+        `<button type="button" class="drop-item" data-action="location" data-q="${esc(q)}">
+          <span class="drop-item-main">
+            <span class="drop-item-title">Go to &ldquo;${esc(q)}&rdquo; on the map</span>
+            <span class="drop-item-sub">Search UK postcode, town, or high street</span>
+          </span>
+          <span class="drop-tag">Jump</span>
+        </button>`
+    );
+
+    el.smartDropdown.innerHTML = sections.join("");
+    el.smartDropdown.classList.remove("hidden");
+
+    el.smartDropdown.querySelectorAll(".drop-item").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const act = btn.dataset.action;
+        hideDropdown();
+        if (act === "need") {
+          applyNeed(NEED_SYNONYMS[btn.dataset.key]);
+        } else if (act === "place") {
+          const place = getAllPlaces().find((x) => x.id === btn.dataset.id);
+          if (place) selectPlace(place, true);
+        } else if (act === "brand") {
+          if (btn.dataset.mode === "digital") {
+            state.digitalSearch = btn.dataset.name;
+            el.digitalSearch.value = btn.dataset.name;
+            openDrawer("digital");
+            renderDigitalDrawer();
+          } else {
+            state.activeMoment = "all";
+            state.needFilter = null;
+            state.textFilter = btn.dataset.name;
+            el.searchInput.value = btn.dataset.name;
+            el.clearSearchBtn.classList.remove("hidden");
+            renderAll();
+          }
+        } else if (act === "location") {
+          await jumpToUkQuery(btn.dataset.q);
+        }
       });
-      frag.appendChild(card);
     });
-    el.nearbyList.innerHTML = "";
-    el.nearbyList.appendChild(frag);
+  }
+
+  function hideDropdown() {
+    el.smartDropdown.classList.add("hidden");
+  }
+
+  function applyNeed(need) {
+    if (!need) return;
+    if (need.moment) {
+      state.activeMoment = need.moment;
+      state.needFilter = null;
+    } else {
+      state.activeMoment = "all";
+      state.needFilter = need;
+    }
+    state.textFilter = "";
+    el.searchInput.value = need.label;
+    el.clearSearchBtn.classList.remove("hidden");
+    renderAll();
+
+    // If this need is online-only (e.g. "flowers", "flights") with 0 map pins, open Online deals automatically!
+    if (!getVisiblePlaces().length && need.keywords) {
+      state.digitalSearch = "";
+      state.digitalMode = "all";
+      state.digitalCategory = need.digitalCat || "all";
+      openDrawer("digital");
+      renderDigitalDrawer();
+    }
+  }
+
+  async function jumpToUkQuery(q) {
+    setStatus("loading", `Moving to "${q}"...`);
+    const loc = await resolveUkPlace(q);
+    if (loc) {
+      state.needFilter = null;
+      state.textFilter = "";
+      el.searchInput.value = loc.label;
+      el.clearSearchBtn.classList.remove("hidden");
+      map.flyTo({ center: [loc.lon, loc.lat], zoom: 14.3, duration: 750 });
+      return true;
+    }
+    setStatus("warn", `Couldn't find UK place "${q}"`);
+    return false;
   }
 
   function renderDigitalDrawer() {
@@ -4668,9 +5190,14 @@ out center tags;`;
       nearbyCounts.set(p.brandId, (nearbyCounts.get(p.brandId) || 0) + 1);
     }
 
-    const catEntries = [["all", { label: "All", color: "#0b2545" }], ...Object.entries(state.digitalCategories)];
+    const catEntries = [["all", { label: "All" }], ...Object.entries(state.digitalCategories)];
     el.digitalCats.innerHTML = catEntries
-      .map(([k, m]) => `<button type="button" class="seg-btn ${state.digitalCategory === k ? "active" : ""}" data-dc="${esc(k)}">${esc(m.label)}</button>`)
+      .map(
+        ([k, m]) =>
+          `<button type="button" class="seg-btn ${state.digitalCategory === k ? "active" : ""}" data-dc="${esc(
+            k
+          )}">${esc(m.label)}</button>`
+      )
       .join("");
     el.digitalCats.querySelectorAll(".seg-btn").forEach((b) => {
       b.addEventListener("click", () => {
@@ -4680,12 +5207,18 @@ out center tags;`;
     });
 
     const q = state.digitalSearch.trim().toLowerCase();
+    const need = q ? matchNeedSynonym(q) : null;
     const filtered = state.allBrands.filter((b) => {
       if (state.digitalMode === "digital" && b.mode !== "digital") return false;
       if (state.digitalMode === "physical" && b.mode === "digital") return false;
       if (state.digitalMode === "favs" && !state.favBrandIds.has(b.id)) return false;
       if (state.digitalCategory !== "all" && b.digitalCategory !== state.digitalCategory) return false;
-      if (q && !`${b.name} ${b.offer}`.toLowerCase().includes(q)) return false;
+      if (q) {
+        const hay = `${b.name} ${b.offer}`.toLowerCase();
+        const direct = hay.includes(q);
+        const syn = need && need.keywords && need.keywords.some((kw) => hay.includes(kw));
+        if (!direct && !syn) return false;
+      }
       return true;
     });
 
@@ -4712,19 +5245,26 @@ out center tags;`;
       const isFav = state.favBrandIds.has(b.id);
       const card = document.createElement("article");
       card.className = "list-card";
-      card.style.cursor = "default";
       card.innerHTML = `
         <div class="list-card-top">
-          <div class="list-card-name"><span>${esc(b.name)}</span></div>
+          <div class="list-card-name">${esc(b.name)}</div>
           <div style="display:flex;align-items:center;gap:6px;">
-            <span class="mini-pill ${b.mode === "digital" ? "online" : ""}">${b.mode === "digital" ? "Online" : near ? `${near} in view` : "In-store"}</span>
+            <span class="mini-pill ${b.mode === "digital" ? "online" : ""}">${
+        b.mode === "digital" ? "Online" : near ? `${near} here` : "In-store"
+      }</span>
             <button type="button" class="fav-star ${isFav ? "on" : ""}" aria-label="Save favourite">&#9733;</button>
           </div>
         </div>
         <p class="list-card-offer">${esc(b.offer)}</p>
         <div class="list-card-actions">
-          <a class="action-btn primary" style="padding:7px 11px;font-size:12px;" href="${esc(b.blcUrl || "https://www.bluelightcard.co.uk/en/our-brands")}" target="_blank" rel="noopener noreferrer">Open Blue Light Card &rarr;</a>
-          ${near ? `<button type="button" class="action-btn secondary show-map-btn" style="padding:7px 11px;font-size:12px;">Show on map</button>` : ""}
+          <a class="action-btn primary" style="padding:7px 11px;font-size:12px;" href="${esc(
+            b.blcUrl || "https://www.bluelightcard.co.uk/en/our-brands"
+          )}" target="_blank" rel="noopener noreferrer">Open Blue Light Card &rarr;</a>
+          ${
+            near
+              ? `<button type="button" class="action-btn secondary show-map-btn" style="padding:7px 11px;font-size:12px;">Show on map</button>`
+              : ""
+          }
         </div>
       `;
 
@@ -4738,9 +5278,10 @@ out center tags;`;
       const showBtn = card.querySelector(".show-map-btn");
       if (showBtn) {
         showBtn.addEventListener("click", () => {
-          state.brandFilter = b.name;
+          state.activeMoment = "all";
+          state.needFilter = null;
+          state.textFilter = b.name;
           el.searchInput.value = b.name;
-          el.nearbyFilter.value = b.name;
           el.clearSearchBtn.classList.remove("hidden");
           closeDrawer();
           renderAll();
@@ -4760,8 +5301,12 @@ out center tags;`;
     el.savedLocalList.innerHTML = state.customPins
       .map(
         (p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:#fff;border:1px solid var(--border);border-radius:8px;font-size:12.5px;">
-          <div><strong>${esc(p.name)}</strong><div style="color:var(--ink-soft);font-size:11.5px;">${esc(p.offer)}</div></div>
-          <button type="button" data-rm="${esc(p.id)}" class="rm-local" style="border:none;background:none;color:#b91c1c;font-weight:600;cursor:pointer;">Remove</button>
+          <div><strong>${esc(p.name)}</strong><div style="color:var(--ink-soft);font-size:11.5px;">${esc(
+          p.offer
+        )}</div></div>
+          <button type="button" data-rm="${esc(
+            p.id
+          )}" class="rm-local" style="border:none;background:none;color:#b91c1c;font-weight:600;cursor:pointer;">Remove</button>
         </div>`
       )
       .join("");
@@ -4776,9 +5321,9 @@ out center tags;`;
 
   function renderAll() {
     const inView = getVisiblePlaces();
-    renderCategoryChips();
+    renderMoments();
     updateMapGeoJson();
-    renderNearbyDrawer(inView);
+    renderCarousel(inView);
     renderDigitalDrawer();
     renderSavedLocals();
   }
@@ -4837,11 +5382,19 @@ out center tags;`;
   }
 
   function bindEvents() {
+    el.searchInput.addEventListener("input", () => {
+      const v = el.searchInput.value;
+      el.clearSearchBtn.classList.toggle("hidden", !v.trim());
+      renderSmartDropdown(v);
+    });
+
     el.searchForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      hideDropdown();
       const q = el.searchInput.value.trim();
       if (!q) {
-        state.brandFilter = "";
+        state.needFilter = null;
+        state.textFilter = "";
         el.clearSearchBtn.classList.add("hidden");
         renderAll();
         return;
@@ -4849,7 +5402,14 @@ out center tags;`;
       el.searchInput.blur();
       el.clearSearchBtn.classList.remove("hidden");
 
-      // Check if user searched a brand name (physical or online) first
+      // 1. Plain-English need (e.g., "coffee", "tyres", "trainers", "flowers")
+      const need = matchNeedSynonym(q);
+      if (need) {
+        applyNeed(need);
+        return;
+      }
+
+      // 2. Online-only exact brand name (e.g., "ASOS", "Dyson", "Booking.com")
       const exactBrand = state.allBrands.find((b) => b.name.toLowerCase() === q.toLowerCase());
       if (exactBrand && exactBrand.mode === "digital") {
         state.digitalSearch = q;
@@ -4859,53 +5419,68 @@ out center tags;`;
         return;
       }
 
-      setStatus("loading", `Finding "${q}"...`);
-      const loc = await resolveUkPlace(q);
-      if (loc) {
-        state.brandFilter = "";
-        el.nearbyFilter.value = "";
-        map.flyTo({ center: [loc.lon, loc.lat], zoom: 14.2, duration: 750 });
+      // 3. UK postcode or town/city
+      const isPostcodeLike = /^[a-z]{1,2}\d/i.test(q) || Boolean(UK_CITY_PRESETS[q.toLowerCase()]);
+      if (isPostcodeLike) {
+        await jumpToUkQuery(q);
         return;
       }
 
-      // Otherwise filter visible brands on map + open digital if none on map
-      state.brandFilter = q;
-      el.nearbyFilter.value = q;
+      // 4. Filter current view by brand name, or fall back to UK location / Online directory
+      state.activeMoment = "all";
+      state.needFilter = null;
+      state.textFilter = q;
       renderAll();
       if (!getVisiblePlaces().length) {
-        state.digitalSearch = q;
-        el.digitalSearch.value = q;
-        openDrawer("digital");
-        renderDigitalDrawer();
+        const moved = await jumpToUkQuery(q);
+        if (!moved) {
+          state.textFilter = "";
+          state.digitalSearch = q;
+          el.digitalSearch.value = q;
+          openDrawer("digital");
+          renderDigitalDrawer();
+        }
       }
     });
 
     el.clearSearchBtn.addEventListener("click", () => {
       el.searchInput.value = "";
-      el.nearbyFilter.value = "";
-      state.brandFilter = "";
+      state.needFilter = null;
+      state.textFilter = "";
       el.clearSearchBtn.classList.add("hidden");
+      hideDropdown();
       renderAll();
     });
 
+    el.trayToggleBtn.addEventListener("click", () => {
+      state.trayCollapsed = !state.trayCollapsed;
+      el.dealCarousel.classList.toggle("collapsed", state.trayCollapsed);
+      el.rightFabs.classList.toggle("tray-collapsed", state.trayCollapsed);
+      el.trayChevron.innerHTML = state.trayCollapsed ? "&#9652;" : "&#9662;";
+    });
+
+    el.onlineBridgeBtn.addEventListener("click", () => {
+      const moment = MOMENTS.find((m) => m.id === state.activeMoment) || MOMENTS[0];
+      state.digitalMode = "digital";
+      state.digitalCategory =
+        (state.needFilter && state.needFilter.digitalCat) || moment.digitalCat || "all";
+      state.digitalSearch = state.needFilter ? state.needFilter.key : state.textFilter || "";
+      el.digitalSearch.value = state.digitalSearch;
+      el.digitalModes.querySelectorAll(".seg-btn").forEach((x) => {
+        x.classList.toggle("active", x.dataset.mode === "digital");
+      });
+      openDrawer("digital");
+      renderDigitalDrawer();
+    });
+
+    el.quickKmlBtn.addEventListener("click", () => doExport("kml"));
     el.locateBtn.addEventListener("click", locateMeNow);
+    el.toolsBtn.addEventListener("click", () => openDrawer("tools"));
     el.cardClose.addEventListener("click", closePlaceCard);
 
-    el.dockList.addEventListener("click", () => openDrawer("nearby"));
-    el.dockDigital.addEventListener("click", () => openDrawer("digital"));
-    el.dockMore.addEventListener("click", () => openDrawer("tools"));
     el.drawerClose.addEventListener("click", closeDrawer);
     el.drawerBackdrop.addEventListener("click", closeDrawer);
     el.dtabs.forEach((b) => b.addEventListener("click", () => setDrawerTab(b.dataset.dtab)));
-
-    el.nearbyFilter.addEventListener("input", () => {
-      state.brandFilter = el.nearbyFilter.value;
-      renderAll();
-    });
-    el.redemptionSelect.addEventListener("change", () => {
-      state.redemptionFilter = el.redemptionSelect.value;
-      renderAll();
-    });
 
     el.digitalSearch.addEventListener("input", () => {
       state.digitalSearch = el.digitalSearch.value;
@@ -4940,7 +5515,6 @@ out center tags;`;
         address: "",
       });
       saveStorage(CUSTOM_PINS_KEY, state.customPins);
-      state.activeCategories.add("custom");
       el.singlePinForm.reset();
       el.singlePinForm.classList.add("hidden");
       renderAll();
@@ -4967,7 +5541,6 @@ out center tags;`;
         }
       }
       saveStorage(CUSTOM_PINS_KEY, state.customPins);
-      state.activeCategories.add("custom");
       el.bulkInput.value = "";
       el.bulkBtn.disabled = false;
       renderAll();
