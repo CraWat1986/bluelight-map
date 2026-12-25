@@ -450,7 +450,7 @@
         },
       });
 
-      // Line 1 on map: Store Name (bold navy)
+      // Atomic two-line on-map label: bold navy Store Name + emerald green Deal Overview underneath
       map.addLayer({
         id: "unclustered-label",
         type: "symbol",
@@ -458,37 +458,22 @@
         minzoom: 13.5,
         filter: ["!", ["has", "point_count"]],
         layout: {
-          "text-field": ["get", "displayName"],
+          "text-field": [
+            "format",
+            ["get", "displayName"], {},
+            "\n", {},
+            ["get", "shortDeal"], { "font-scale": 0.88, "text-color": "#047857" },
+          ],
           "text-font": ["Noto Sans Bold"],
           "text-size": 11.5,
-          "text-offset": [0, 1.15],
+          "text-line-height": 1.15,
+          "text-max-width": 14,
+          "text-offset": [0, 1.1],
           "text-anchor": "top",
           "text-optional": true,
         },
         paint: {
           "text-color": "#0b2545",
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 2.0,
-        },
-      });
-
-      // Line 2 on map: Short Deal Overview (crisp emerald green) right beneath the store name!
-      map.addLayer({
-        id: "unclustered-deal",
-        type: "symbol",
-        source: "blc-places",
-        minzoom: 14.0,
-        filter: ["!", ["has", "point_count"]],
-        layout: {
-          "text-field": ["get", "shortDeal"],
-          "text-font": ["Noto Sans Bold"],
-          "text-size": 10.5,
-          "text-offset": [0, 2.45],
-          "text-anchor": "top",
-          "text-optional": true,
-        },
-        paint: {
-          "text-color": "#047857",
           "text-halo-color": "#ffffff",
           "text-halo-width": 2.0,
         },
@@ -504,7 +489,7 @@
         });
       });
 
-      ["unclustered-point", "unclustered-label", "unclustered-deal"].forEach((layer) => {
+      ["unclustered-point", "unclustered-label"].forEach((layer) => {
         map.on("click", layer, (e) => {
           if (state.pickMode) return;
           const feat = e.features && e.features[0];
@@ -559,7 +544,7 @@
           return;
         }
         const hit = map.queryRenderedFeatures(e.point, {
-          layers: ["clusters", "unclustered-point", "unclustered-label", "unclustered-deal"],
+          layers: ["clusters", "unclustered-point", "unclustered-label"],
         });
         if (!hit.length) closePlaceCard();
       });
@@ -1546,6 +1531,17 @@ out center tags;`;
       renderSmartDropdown(v);
     });
 
+    el.searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        hideDropdown();
+        el.searchInput.blur();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        hideDropdown();
+        runSearchSubmit(el.searchInput.value);
+      }
+    });
+
     // Close dropdown when clicking outside search-wrap
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".search-wrap")) hideDropdown();
@@ -1553,6 +1549,7 @@ out center tags;`;
 
     el.searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      hideDropdown();
       runSearchSubmit(el.searchInput.value);
     });
 
