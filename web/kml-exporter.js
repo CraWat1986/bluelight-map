@@ -44,7 +44,7 @@
       .map(([catKey, cat]) => {
         const iconUrl =
           cat.kmlIcon ||
-          "http://maps.google.com/mapfiles/kml/paddle/blu-circle.png";
+          "https://maps.google.com/mapfiles/kml/paddle/blu-circle.png";
         return `    <Style id="style-${escapeXml(catKey)}">
       <IconStyle>
         <scale>1.0</scale>

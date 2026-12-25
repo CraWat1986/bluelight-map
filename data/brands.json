@@ -1864,7 +1864,8 @@
         "Code / Voucher in App",
         "In-Store",
         "Online"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/nuffield-gym-discount-code"
     },
     {
       "id": "bannatyne",
@@ -1916,7 +1917,8 @@
         "Code / Voucher in App",
         "In-Store",
         "Online"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/sea-life-centres-discount-code"
     },
     {
       "id": "halfords",
@@ -3387,7 +3389,8 @@
         "Code / Voucher in App",
         "In-Store",
         "Online"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/hilton-discount-codes"
     },
     {
       "id": "malmaison",
@@ -3458,7 +3461,8 @@
         "Code / Voucher in App",
         "In-Store",
         "Online"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/enterprise-discount-code"
     },
     {
       "id": "avis",
@@ -3587,7 +3591,7 @@
       "subcategory": "Days Out & Attractions",
       "redemption": "voucher",
       "offer": "Discounted Merlin attraction tickets",
-      "osmRegex": "^LEGOLAND",
+      "osmRegex": "^LEGOLAND Windsor",
       "blcUrl": "https://www.bluelightcard.co.uk/search?q=LEGOLAND%20Windsor",
       "appUrl": "https://www.bluelightcard.co.uk/search?q=LEGOLAND%20Windsor",
       "details": "Verified Blue Light Card partner (LEGOLAND Windsor). Tap Open in BLC App to view live member discount rates, codes, and current terms.",
@@ -3769,7 +3773,8 @@
         "Code / Voucher in App",
         "In-Store",
         "Online"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/gravity-discount-code"
     },
     {
       "id": "butlins",
@@ -3806,7 +3811,8 @@
         "Code / Voucher in App",
         "In-Store",
         "Online"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/haven-discount-code"
     },
     {
       "id": "parkdean",
@@ -3824,7 +3830,8 @@
         "Code / Voucher in App",
         "In-Store",
         "Online"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/parkdean-discount-code"
     },
     {
       "id": "best-western",
@@ -3876,7 +3883,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/lego-discount-code"
     },
     {
       "id": "hamleys",
@@ -3983,7 +3991,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/jo-malone-discount-code"
     },
     {
       "id": "neals-yard",
@@ -4000,7 +4009,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/neals-yard-discount-code"
     },
     {
       "id": "nespresso",
@@ -4468,7 +4478,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/abercrombie-discount-code"
     },
     {
       "id": "hawes-curtis",
@@ -4593,7 +4604,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/popular-brands/sunglass-hut-discount-code"
     },
     {
       "id": "chisholm-hunter",
@@ -4629,7 +4641,8 @@
         "Shopping Card",
         "In-Store",
         "Online"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/liberty-discount-code"
     },
     {
       "id": "hughes",
@@ -4646,7 +4659,8 @@
       "channels": [
         "In-Store",
         "Show Card at Till"
-      ]
+      ],
+      "publicUrl": "https://www.bluelightcard.co.uk/en/hughes-discount-code"
     },
     {
       "id": "carphone-warehouse",
@@ -5062,6 +5076,75 @@
       ],
       "appUrl": "https://www.bluelightcard.co.uk/search?q=BrewDog",
       "blcUrl": "https://www.bluelightcard.co.uk/search?q=BrewDog"
+    },
+    {
+      "id": "tgi-fridays",
+      "name": "TGI Fridays",
+      "category": "food",
+      "subcategory": "Casual Dining",
+      "redemption": "in-store",
+      "offer": "",
+      "osmRegex": "^(TGI|T\\.G\\.I\\.?) ?Friday'?s?",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=TGI%20Fridays",
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=TGI%20Fridays"
+    },
+    {
+      "id": "mowgli",
+      "name": "Mowgli Street Food",
+      "category": "food",
+      "subcategory": "Casual Dining",
+      "redemption": "in-store",
+      "offer": "",
+      "osmRegex": "^Mowgli( |$)",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Mowgli",
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Mowgli"
+    },
+    {
+      "id": "coco-di-mama",
+      "name": "Coco di Mama",
+      "category": "food",
+      "subcategory": "Coffee & Food on the Go",
+      "redemption": "in-store",
+      "offer": "",
+      "osmRegex": "^Coco di Mama",
+      "blcUrl": "https://www.bluelightcard.co.uk/search?q=Coco%20di%20Mama",
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Coco%20di%20Mama"
+    },
+    {
+      "id": "marwell-zoo",
+      "name": "Marwell Zoo",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "osmRegex": "^Marwell (Zoo|Wildlife)",
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Marwell%20Zoo",
+      "publicUrl": "https://www.bluelightcard.co.uk/en/zoo-discount-codes"
+    },
+    {
+      "id": "hertfordshire-zoo",
+      "name": "Hertfordshire Zoo",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "osmRegex": "^(Hertfordshire Zoo|Paradise Wildlife Park)",
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Hertfordshire%20Zoo",
+      "publicUrl": "https://www.bluelightcard.co.uk/en/zoo-discount-codes"
+    },
+    {
+      "id": "west-midlands-safari-park",
+      "name": "West Midlands Safari Park",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "osmRegex": "^West Midlands? Safari",
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=West%20Midlands%20Safari%20Park",
+      "publicUrl": "https://www.bluelightcard.co.uk/en/zoo-discount-codes"
+    },
+    {
+      "id": "whipsnade-zoo",
+      "name": "Whipsnade Zoo",
+      "category": "leisure",
+      "subcategory": "Days Out & Attractions",
+      "osmRegex": "^(ZSL )?Whipsnade Zoo",
+      "appUrl": "https://www.bluelightcard.co.uk/search?q=Whipsnade%20Zoo",
+      "publicUrl": "https://www.bluelightcard.co.uk/en/zoo-discount-codes"
     }
   ]
 }

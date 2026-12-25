@@ -1,0 +1,1023 @@
+{
+  "about": "Decided by reading Blue Light Card’s public pages. These win over the automatic check. where: till, card, book, fuel, ask (not confirmed), online, none.",
+  "read": "2026-12-25",
+  "brands": {
+    "Starbucks": {
+      "where": "till",
+      "offer": "10% off your bill"
+    },
+    "KFC": {
+      "where": "till",
+      "offer": "9% off your order",
+      "note": "Link your card in the KFC app first, then show its QR code. Not for app orders or delivery."
+    },
+    "Burger King": {
+      "where": "till",
+      "offer": "20% off your order",
+      "note": "Add your card number in the Burger King app first."
+    },
+    "Krispy Kreme": {
+      "where": "till",
+      "offer": "10% off your bill"
+    },
+    "Wingstop": {
+      "where": "till",
+      "offer": "15% off your total bill, every day",
+      "note": "Make your QR code in the Blue Light Card app and show it when you pay."
+    },
+    "Wasabi": {
+      "where": "till",
+      "offer": "10% off your total bill"
+    },
+    "Popeyes": {
+      "where": "till",
+      "offer": "20% off your total bill",
+      "note": "Only when you order on your phone."
+    },
+    "Boost Juice Bars": {
+      "where": "till",
+      "offer": "15% off regular smoothies"
+    },
+    "Five Guys": {
+      "where": "till",
+      "offer": "10% off when you eat in"
+    },
+    "Prezzo": {
+      "where": "till",
+      "offer": "20% off food, every day"
+    },
+    "Chiquito": {
+      "where": "till",
+      "offer": "25% off your bill, Sun-Fri"
+    },
+    "Las Iguanas": {
+      "where": "till",
+      "offer": "20% off food, Sun-Fri"
+    },
+    "Côte": {
+      "where": "till",
+      "offer": "20% off food, Sun-Thu"
+    },
+    "YO! Sushi": {
+      "where": "till",
+      "offer": "20% off food"
+    },
+    "Pho": {
+      "where": "till",
+      "offer": "20% off your bill, every day"
+    },
+    "Rosa's Thai": {
+      "where": "till",
+      "offer": "20% off your bill, Sun-Thu"
+    },
+    "Giggling Squid": {
+      "where": "till",
+      "offer": "15% off food, Sun-Thu"
+    },
+    "Banana Tree": {
+      "where": "till",
+      "offer": "20% off food, Sun-Fri"
+    },
+    "Wildwood": {
+      "where": "till",
+      "offer": "20% off food, Sun-Thu"
+    },
+    "dim t": {
+      "where": "till",
+      "offer": "20% off food, Sun-Thu"
+    },
+    "Marston's Pubs": {
+      "where": "till",
+      "offer": "20% off food, every day"
+    },
+    "Sizzling Pubs": {
+      "where": "till",
+      "offer": "10% off food, every day"
+    },
+    "Ember Inns": {
+      "where": "till",
+      "offer": "10% off food, every day"
+    },
+    "wagamama": {
+      "where": "till",
+      "offer": "20% off food, every day",
+      "note": "Not at airports."
+    },
+    "PizzaExpress": {
+      "where": "till",
+      "offer": "20% off food, most days",
+      "note": "Blue Light Card gives two different sets of days (Sun-Thu, and every day but Friday). Check in the app."
+    },
+    "Pizza Hut Restaurants": {
+      "where": "till",
+      "offer": "25% off food, lunch buffet included",
+      "note": "Selected restaurants only."
+    },
+    "ASK Italian": {
+      "where": "till",
+      "offer": "20% off food, Sun-Fri"
+    },
+    "Bill's": {
+      "where": "till",
+      "offer": "20% off your bill, every day"
+    },
+    "Bella Italia": {
+      "where": "till",
+      "offer": "25% off your bill, Sun-Fri"
+    },
+    "Frankie & Benny's": {
+      "where": "till",
+      "offer": "20% off your bill"
+    },
+    "Harvester": {
+      "where": "till",
+      "offer": "15% or 20% off food, Mon-Fri",
+      "note": "Blue Light Card gives both amounts. Check in the app."
+    },
+    "Toby Carvery": {
+      "where": "till",
+      "offer": "20% off food, Mon-Fri"
+    },
+    "Greene King": {
+      "where": "till",
+      "offer": "15% off food, every day"
+    },
+    "Chef & Brewer": {
+      "where": "till",
+      "offer": "15% off food, every day"
+    },
+    "Flaming Grill": {
+      "where": "till",
+      "offer": "15% off food, every day"
+    },
+    "Hungry Horse": {
+      "where": "till",
+      "offer": "15% off food, every day",
+      "note": "Sometimes boosted to 20%."
+    },
+    "Farmhouse Inns": {
+      "where": "till",
+      "offer": "15% off food, every day"
+    },
+    "Heritage Pubs": {
+      "where": "till",
+      "offer": "15% off food, Mon-Fri"
+    },
+    "Stonehouse Pizza & Carvery": {
+      "where": "till",
+      "offer": "20% off food, Mon-Fri"
+    },
+    "All Bar One": {
+      "where": "till",
+      "offer": "20% off food, Sun-Fri"
+    },
+    "O'Neill's": {
+      "where": "till",
+      "offer": "20% off food, Mon-Fri"
+    },
+    "Slug & Lettuce": {
+      "where": "till",
+      "offer": "15% off food, Mon-Fri"
+    },
+    "Turtle Bay": {
+      "where": "till",
+      "offer": "25% off food, every day",
+      "note": "Add the QR code to the Turtle Bay app."
+    },
+    "Zizzi": {
+      "where": "till",
+      "offer": "20% off food, Sun-Fri",
+      "note": "One page says 30% off, Mon-Thu. Check in the app."
+    },
+    "Nando's": {
+      "where": "card",
+      "offer": "Discounted Shopping Card",
+      "note": "There is no discount for showing your Blue Light Card."
+    },
+    "TGI Fridays": {
+      "where": "till",
+      "offer": "20% off food, Sun-Fri"
+    },
+    "Mowgli Street Food": {
+      "where": "till",
+      "offer": "20% off food, Sun-Thu"
+    },
+    "Coco di Mama": {
+      "where": "till",
+      "offer": "10% off your bill"
+    },
+    "New Look": {
+      "where": "till",
+      "offer": "15% off full price"
+    },
+    "Beaverbrooks": {
+      "where": "till",
+      "offer": "10% online, discount in shops too",
+      "note": "Show your code at the till."
+    },
+    "Dr. Martens": {
+      "where": "till",
+      "offer": "10% off"
+    },
+    "Seasalt Cornwall": {
+      "where": "till",
+      "offer": "Discount in shops and online"
+    },
+    "GO Outdoors": {
+      "where": "till",
+      "offer": "10% off"
+    },
+    "Blacks": {
+      "where": "till",
+      "offer": "10% off"
+    },
+    "Millets": {
+      "where": "till",
+      "offer": "Discount in shops and online"
+    },
+    "Bensons for Beds": {
+      "where": "till",
+      "offer": "Up to 6% off",
+      "note": "Take your card and photo ID, such as a driving licence."
+    },
+    "Halfords": {
+      "where": "till",
+      "offer": "Up to 10% off in shops"
+    },
+    "Holland & Barrett": {
+      "where": "till",
+      "offer": "Discount in shops and online"
+    },
+    "Pets at Home": {
+      "where": "till",
+      "offer": "Discount on selected products"
+    },
+    "Vision Express": {
+      "where": "till",
+      "offer": "Free eye test, and 30% off when you spend £50"
+    },
+    "Cotswold Outdoor": {
+      "where": "till",
+      "offer": "Discount in shops and online"
+    },
+    "Molton Brown": {
+      "where": "till",
+      "offer": "10% off"
+    },
+    "Charles Clinkard": {
+      "where": "till",
+      "offer": "10% off"
+    },
+    "American Golf": {
+      "where": "till",
+      "offer": "10% off",
+      "note": "Show the QR code at the till."
+    },
+    "Hollister": {
+      "where": "till",
+      "offer": "Discount in shops and online"
+    },
+    "schuh": {
+      "where": "till",
+      "offer": "10% off full price"
+    },
+    "Ernest Jones": {
+      "where": "till",
+      "offer": "20% off full price"
+    },
+    "Jo Malone London": {
+      "where": "ask",
+      "offer": "10% off, shops not certain",
+      "note": "Blue Light Card’s page says “online & in-store” in one place and “online only” in another. Check the app before you go."
+    },
+    "Brewers Decorator Centres": {
+      "where": "till",
+      "offer": "Discount in shops"
+    },
+    "Tesco": {
+      "where": "card",
+      "offer": "3.5% off with a Shopping Card",
+      "note": "The card works in shops only."
+    },
+    "Sainsbury's": {
+      "where": "card",
+      "offer": "Discounted Shopping Card",
+      "note": "Not for fuel."
+    },
+    "ASDA": {
+      "where": "card",
+      "offer": "3.5% off with a Shopping Card"
+    },
+    "Marks & Spencer": {
+      "where": "card",
+      "offer": "6% off with a Shopping Card"
+    },
+    "Morrisons": {
+      "where": "card",
+      "offer": "5.5% off with a Shopping Card"
+    },
+    "Waitrose": {
+      "where": "card",
+      "offer": "3.5% off with a Shopping Card"
+    },
+    "Iceland": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Farmfoods": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Boots": {
+      "where": "card",
+      "offer": "3.5% off with a Shopping Card"
+    },
+    "River Island": {
+      "where": "card",
+      "offer": "6.5% off with a Shopping Card"
+    },
+    "H&M": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Zara": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Flannels": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Bonmarché": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "John Lewis": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "TK Maxx": {
+      "where": "card",
+      "offer": "5% off with a Shopping Card"
+    },
+    "H. Samuel": {
+      "where": "card",
+      "offer": "4% off with a Shopping Card"
+    },
+    "B&Q": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Currys": {
+      "where": "card",
+      "offer": "5% off with a Shopping Card"
+    },
+    "Argos": {
+      "where": "card",
+      "offer": "4% off with a Shopping Card"
+    },
+    "B&M": {
+      "where": "card",
+      "offer": "5% off with a Shopping Card"
+    },
+    "Lush": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Primark": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Sports Direct": {
+      "where": "card",
+      "offer": "3.75% off with a Shopping Card",
+      "note": "One page says 5%."
+    },
+    "House of Fraser": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "GAME": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Screwfix": {
+      "where": "card",
+      "offer": "Discounted Shopping Card",
+      "note": "The card works in shops only."
+    },
+    "Caffè Nero": {
+      "where": "card",
+      "offer": "8% off with a Shopping Card"
+    },
+    "Costa Coffee": {
+      "where": "card",
+      "offer": "8% off with a Shopping Card",
+      "note": "Use it at the till or load it into the Costa app."
+    },
+    "Nike": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "The White Company": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Rituals": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Evans Cycles": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Wickes": {
+      "where": "card",
+      "offer": "Discounted Shopping Card",
+      "note": "The card works in shops only."
+    },
+    "Clarks": {
+      "where": "card",
+      "offer": "Discounted Shopping Card",
+      "note": "There is also a separate 15% code online."
+    },
+    "Apple Store": {
+      "where": "card",
+      "offer": "Discounted Apple gift card"
+    },
+    "ODEON": {
+      "where": "book",
+      "offer": "Cheaper cinema tickets"
+    },
+    "Cineworld": {
+      "where": "book",
+      "offer": "Cheaper cinema tickets"
+    },
+    "Vue Cinema": {
+      "where": "book",
+      "offer": "Cheaper cinema tickets"
+    },
+    "Showcase Cinemas": {
+      "where": "book",
+      "offer": "Cheaper cinema tickets"
+    },
+    "Picturehouse": {
+      "where": "book",
+      "offer": "Cheaper cinema tickets"
+    },
+    "The Light Cinema": {
+      "where": "book",
+      "offer": "Cheaper cinema tickets"
+    },
+    "PureGym": {
+      "where": "book",
+      "offer": "Up to 10% off and no joining fee"
+    },
+    "The Gym Group": {
+      "where": "book",
+      "offer": "10% off membership"
+    },
+    "Bannatyne Health Club": {
+      "where": "book",
+      "offer": "7.5% off and no joining fee"
+    },
+    "Nuffield Health": {
+      "where": "book",
+      "offer": "20% off gym membership"
+    },
+    "Lane7": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Hollywood Bowl": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Go Ape": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Halfords Autocentres": {
+      "where": "book",
+      "offer": "Up to £30.49 off a car service"
+    },
+    "Kwik Fit": {
+      "where": "book",
+      "offer": "10% off MOT and servicing, 15% off 4 premium tyres"
+    },
+    "National Tyres and Autocare": {
+      "where": "book",
+      "offer": "10% off tyres"
+    },
+    "Protyre": {
+      "where": "book",
+      "offer": "£21 off a Gold or Silver service"
+    },
+    "ATS Euromaster": {
+      "where": "book",
+      "offer": "£35 off a major service, 15% off some tyres"
+    },
+    "Just Tyres": {
+      "where": "book",
+      "offer": "£6 off all tyres"
+    },
+    "Premier Inn": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Travelodge": {
+      "where": "book",
+      "offer": "5% off"
+    },
+    "Malmaison": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Best Western": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Hilton": {
+      "where": "book",
+      "offer": "Up to 25% off"
+    },
+    "Avis": {
+      "where": "book",
+      "offer": "Up to 6% off car hire"
+    },
+    "Europcar": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "SIXT": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Enterprise Rent-A-Car": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Alton Towers Resort": {
+      "where": "book",
+      "offer": "15% off tickets"
+    },
+    "Thorpe Park": {
+      "where": "book",
+      "offer": "Up to 15% off tickets"
+    },
+    "LEGOLAND Windsor": {
+      "where": "book",
+      "offer": "Discounted tickets"
+    },
+    "Chessington World of Adventures": {
+      "where": "book",
+      "offer": "Discounted tickets"
+    },
+    "SEA LIFE": {
+      "where": "book",
+      "offer": "Discounted tickets"
+    },
+    "Warwick Castle": {
+      "where": "book",
+      "offer": "Discounted tickets",
+      "note": "Book ahead online."
+    },
+    "London Zoo": {
+      "where": "book",
+      "offer": "Discounted tickets",
+      "note": "Take your card with you."
+    },
+    "Chester Zoo": {
+      "where": "book",
+      "offer": "Discounted tickets"
+    },
+    "Twycross Zoo": {
+      "where": "book",
+      "offer": "Discounted tickets"
+    },
+    "Knowsley Safari Park": {
+      "where": "book",
+      "offer": "15% off tickets"
+    },
+    "Yorkshire Wildlife Park": {
+      "where": "book",
+      "offer": "5% off tickets"
+    },
+    "Drayton Manor": {
+      "where": "book",
+      "offer": "Discounted tickets"
+    },
+    "Kew Gardens": {
+      "where": "book",
+      "offer": "Discounted tickets"
+    },
+    "Butlin's": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Haven Holiday Parks": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "Parkdean Resorts": {
+      "where": "ask",
+      "offer": "Offers ended 10 October 2026",
+      "note": "Look in the app for new ones before you book."
+    },
+    "Domino's Pizza": {
+      "where": "book",
+      "offer": "30% off menu items when you spend £25",
+      "note": "Order online or in their app."
+    },
+    "Papa John's": {
+      "where": "book",
+      "offer": "40% off your order",
+      "note": "Order online or in their app."
+    },
+    "Esso": {
+      "where": "fuel",
+      "offer": "Fuel savings with a free Esso Fuel Card",
+      "note": "Apply for the card in the app first."
+    },
+    "Pret A Manger": {
+      "where": "ask",
+      "offer": "Was 10% off",
+      "note": "Blue Light Card said this ran from 28 April to 28 July 2026, so it may have ended."
+    },
+    "Co-op Food": {
+      "where": "ask",
+      "offer": "Discount, place not clear",
+      "note": "The code is online only. Check the app for a Shopping Card."
+    },
+    "Superdry": {
+      "where": "ask",
+      "offer": "Discounted Shopping Card",
+      "note": "Their page doesn’t say if it works in shops."
+    },
+    "Moss": {
+      "where": "ask",
+      "offer": "Discounted Shopping Card",
+      "note": "Their page doesn’t say if it works in shops."
+    },
+    "Mango": {
+      "where": "ask",
+      "offer": "Discount, place not clear"
+    },
+    "Paul Smith": {
+      "where": "ask",
+      "offer": "Discount, place not clear"
+    },
+    "adidas": {
+      "where": "ask",
+      "offer": "Extra 10% off",
+      "note": "Their page doesn’t say if it works in shops."
+    },
+    "lululemon": {
+      "where": "ask",
+      "offer": "Discount, place not clear"
+    },
+    "Swarovski": {
+      "where": "ask",
+      "offer": "10% off",
+      "note": "Their page doesn’t say if it works in shops."
+    },
+    "Ted Baker": {
+      "where": "ask",
+      "offer": "Discount, place not clear"
+    },
+    "Ralph Lauren": {
+      "where": "ask",
+      "offer": "Discount, place not clear"
+    },
+    "The Body Shop": {
+      "where": "ask",
+      "offer": "Discount, place not clear"
+    },
+    "Selfridges": {
+      "where": "ask",
+      "offer": "4% off with a Shopping Card",
+      "note": "Their page doesn’t say if it works in shops."
+    },
+    "Jack Wills": {
+      "where": "ask",
+      "offer": "Discounted Shopping Card",
+      "note": "Their page doesn’t say if it works in shops."
+    },
+    "Matalan": {
+      "where": "ask",
+      "offer": "5% off when you spend £45 on full price",
+      "note": "Listed as in store on one page and online only on another."
+    },
+    "wilko": {
+      "where": "ask",
+      "offer": "Discount, place not clear"
+    },
+    "Sunglass Hut": {
+      "where": "card",
+      "offer": "Discounted Shopping Card",
+      "note": "Blue Light Card’s page also mentions a code to show in the shop, so check the app first."
+    },
+    "Neal's Yard Remedies": {
+      "where": "online",
+      "offer": "Discount code"
+    },
+    "Tim Hortons": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Gravity Active": {
+      "where": "book",
+      "offer": "Discount when you book"
+    },
+    "F1 Arcade": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "LEGO Store": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card has no LEGO offer of its own. It suggests buying LEGO at John Lewis, Argos, Hamleys or The Entertainer."
+    },
+    "Liberty London": {
+      "where": "card",
+      "offer": "Discounted Shopping Card"
+    },
+    "Hughes Electrical": {
+      "where": "online",
+      "offer": "Discount code"
+    },
+    "Belhaven Pubs": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Loch Fyne": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Metropolitan Pub Company": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Hickory's Smokehouse": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Nicholson's Pubs": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Vintage Inns": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Miller & Carter": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Browns Brasserie & Bar": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Castle Pubs": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Brewers Fayre": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Table Table": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Cookhouse & Pub": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Bar + Block": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "BrewDog": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Beefeater": {
+      "where": "ask",
+      "offer": "Not confirmed",
+      "note": "Not on any of Blue Light Card’s public pages. Look it up in the app before you go."
+    },
+    "Dune London": {
+      "where": "online",
+      "offer": "Discount code"
+    },
+    "Abercrombie & Fitch": {
+      "where": "online",
+      "offer": "Discount code"
+    },
+    "Three": {
+      "where": "online",
+      "offer": "Mobile and SIM offers"
+    },
+    "EE": {
+      "where": "online",
+      "offer": "20% off SIM and airtime plans"
+    },
+    "O2": {
+      "where": "online",
+      "offer": "25% off Refresh airtime plans"
+    },
+    "Vodafone": {
+      "where": "online",
+      "offer": "20% off SIM-only and tablet plans"
+    },
+    "Carphone Warehouse": {
+      "where": "online",
+      "offer": "£20 off SIM-free phones"
+    },
+    "Harvey Nichols": {
+      "where": "online",
+      "offer": "Discount code"
+    },
+    "Decathlon": {
+      "where": "online",
+      "offer": "10% off selected products"
+    },
+    "New Balance": {
+      "where": "online",
+      "offer": "Discount code"
+    },
+    "GSF Car Parts": {
+      "where": "online",
+      "offer": "Discount code"
+    },
+    "Euro Car Parts": {
+      "where": "online",
+      "offer": "Discount code"
+    },
+    "TUI": {
+      "where": "online",
+      "offer": "Discount on package holidays"
+    },
+    "The Range": {
+      "where": "online",
+      "offer": "10% off when you spend £50"
+    },
+    "Furniture Village": {
+      "where": "online",
+      "offer": "£75 off when you spend £750"
+    },
+    "ProCook": {
+      "where": "online",
+      "offer": "10% off when you spend £30"
+    },
+    "Regatta": {
+      "where": "online",
+      "offer": "15% off"
+    },
+    "Mountain Warehouse": {
+      "where": "online",
+      "offer": "Extra 15% off"
+    },
+    "Millie's Cookies": {
+      "where": "online",
+      "offer": "20% off"
+    },
+    "Peacocks": {
+      "where": "online",
+      "offer": "Up to 20% off"
+    },
+    "Ryman": {
+      "where": "online",
+      "offer": "5% off"
+    },
+    "Pandora": {
+      "where": "online",
+      "offer": "10% off full price"
+    },
+    "JD Sports": {
+      "where": "online",
+      "offer": "10% off full price"
+    },
+    "Superdrug": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Next": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Joules": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Smyths Toys": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Costco": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Urban Outfitters": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Oliver Bonas": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Space NK": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Adanola": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Booking.com": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "CDKeys": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Converse": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "DUSK": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Jellycat": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Just My Look": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Ryanair": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Temu": {
+      "where": "none",
+      "offer": "No discount at the moment",
+      "note": "Blue Light Card’s own page says there is no discount here at the moment."
+    },
+    "Marwell Zoo": {
+      "where": "book",
+      "offer": "5% off day tickets"
+    },
+    "Hertfordshire Zoo": {
+      "where": "book",
+      "offer": "10% off day tickets"
+    },
+    "West Midlands Safari Park": {
+      "where": "book",
+      "offer": "Up to £13.50 off the gate price"
+    },
+    "Whipsnade Zoo": {
+      "where": "book",
+      "offer": "10% off tickets booked ahead"
+    }
+  },
+  "ignore": {
+    "absolute-collagen-discount-code": "The page is a copy of the Wallis one."
+  }
+}

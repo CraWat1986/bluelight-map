@@ -2,221 +2,62 @@
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#ffffff" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Blue Light Map — UK Discounts Overview</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b2545" />
+  <title>Blue Light Map</title>
+  <meta name="description" content="Find shops, pubs and places near you where a Blue Light Card saves money." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b2545'/><circle cx='16' cy='14' r='5' fill='%2338bdf8'/><path d='M16 28s-8-6.2-8-14a8 8 0 1 1 16 0c0 7.8-8 14-8 14z' fill='none' stroke='white' stroke-width='2.4'/></svg>" />
-  <meta name="description" content="See Blue Light Card UK discounts directly on the map. Search by what you need, brand, or UK postcode, browse online-only deals, or export to Google Maps." />
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div id="app" class="map-app">
-    <!-- Full-screen vector street map -->
-    <div id="map" class="map-canvas" aria-label="Blue Light Card UK discount map"></div>
+  <div id="map" aria-label="Map of deals"></div>
 
-    <!-- Floating Search Bar + Guided Search Helper + Plain-English Category Chips -->
-    <header class="top-chrome">
-      <div class="search-wrap">
-        <form id="search-form" class="search-pill" autocomplete="off">
-          <span class="search-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="7" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-          </span>
-          <input
-            id="search-input"
-            type="text"
-            placeholder="Search a need (coffee, tyres), brand, or UK postcode..."
-            aria-label="Search by need, brand, or UK postcode"
-          />
-          <button id="clear-search-btn" type="button" class="clear-btn hidden" aria-label="Clear search">&times;</button>
-          <button type="submit" class="go-btn">Search</button>
-        </form>
+  <header id="top">
+    <form id="search" role="search" autocomplete="off">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.4-4.4"/></svg>
+      <input id="q" type="text" enterkeyhint="search" placeholder="Shop, item, town or postcode" aria-label="Search for a shop, item, town or postcode" autocorrect="off" spellcheck="false" />
+      <button id="q-clear" type="button" class="x" aria-label="Clear search" hidden>&times;</button>
+    </form>
+    <div id="sugg" hidden></div>
+    <div id="chips" role="group" aria-label="Type of place"></div>
+  </header>
 
-        <!-- Guided Search Helper & Live Suggestions Dropdown -->
-        <div id="smart-dropdown" class="smart-dropdown hidden" role="listbox" aria-label="Search help and suggestions"></div>
-      </div>
-
-      <!-- Plain-English Category Filter Strip -->
-      <div id="category-strip" class="moment-strip" role="group" aria-label="Filter deals by category"></div>
-    </header>
-
-    <!-- Compact floating status pill -->
-    <div id="status-pill" class="status-pill" role="status" aria-live="polite">
-      <span id="status-dot" class="status-dot loading"></span>
-      <span id="status-text">Finding your location...</span>
-    </div>
-
-    <!-- Tap-to-place local pin helper banner -->
-    <div id="pick-banner" class="pick-banner hidden" role="status">
-      Tap anywhere on the map to add a local Blue Light Card business
-      <button id="cancel-pick-btn" type="button">Cancel</button>
-    </div>
-
-    <!-- Right-side descriptive floating map controls -->
-    <div class="right-fabs">
-      <button id="locate-btn" type="button" class="labeled-fab" title="Centre map on your live GPS location">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3.5" />
-          <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
-        </svg>
-        <span>My Location</span>
-      </button>
-      <button id="tools-btn" type="button" class="labeled-fab" title="Add local deals, export to Google Maps, or view help">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-          <line x1="12" y1="17" x2="12.01" y2="17" />
-        </svg>
-        <span>Add Deals / Help</span>
-      </button>
-    </div>
-
-    <!-- Bottom Swipeable Deals Overview Strip -->
-    <section id="bottom-tray" class="bottom-tray" aria-label="Deals currently visible on the map">
-      <div class="tray-bar">
-        <div class="tray-bar-left">
-          <button id="tray-toggle-btn" type="button" class="tray-pill">
-            <span id="tray-title">0 deals on screen</span>
-            <span id="tray-chevron" aria-hidden="true">&#9662;</span>
-          </button>
-          <button id="online-bridge-btn" type="button" class="online-bridge-pill">
-            <span id="online-bridge-text">Browse online-only deals</span> &rarr;
-          </button>
-        </div>
-        <button id="quick-kml-btn" type="button" class="tray-ghost-btn" title="Download visible map pins as a Google My Maps .kml file">
-          Save to Google Maps (.kml)
-        </button>
-      </div>
-
-      <div id="deal-carousel" class="deal-carousel" role="list" aria-label="Scroll through deals in view"></div>
-    </section>
-
-    <!-- Focused Place Detail Sheet -->
-    <section id="place-card" class="place-sheet hidden" aria-label="Selected discount details">
-      <div class="place-sheet-top">
-        <div class="place-sheet-badges">
-          <span id="card-saving" class="saving-pill">20% OFF</span>
-          <span id="card-cat" class="cat-badge">Restaurants &amp; Pubs</span>
-          <span id="card-dist" class="dist-label"></span>
-        </div>
-        <button id="card-close" type="button" class="close-x" aria-label="Close">&times;</button>
-      </div>
-      <h2 id="card-name" class="card-title"></h2>
-      <div id="card-channels" class="channel-row"></div>
-      <div class="card-offer-box">
-        <div id="card-offer" class="card-offer-headline"></div>
-        <p id="card-details" class="card-details-text"></p>
-      </div>
-      <div id="card-how-box" class="card-how-box">
-        <div class="card-section-label">How to claim this deal</div>
-        <p id="card-how" class="card-how-text"></p>
-      </div>
-      <div id="card-meta" class="card-meta"></div>
-      <div class="card-primary-action">
-        <a id="card-blc" class="action-btn primary full" href="#" target="_blank" rel="noopener noreferrer">Open in Blue Light Card App &rarr;</a>
-        <div id="card-app-hint" class="card-app-hint">Opens this exact brand directly in your logged-in Blue Light Card app on iPhone &amp; Android</div>
-      </div>
-      <div class="card-actions-secondary">
-        <a id="card-gmaps" class="action-btn secondary" href="#" target="_blank" rel="noopener noreferrer">Google Maps</a>
-        <a id="card-my-card" class="action-btn secondary" href="https://www.bluelightcard.co.uk/your-card" target="_blank" rel="noopener noreferrer">Show My Card</a>
-        <a id="card-public-info" class="action-btn secondary hidden" href="#" target="_blank" rel="noopener noreferrer">Web Info</a>
-      </div>
-    </section>
-
-    <!-- Slide-over Drawer (Online Deals + Add Local / Export / Help) -->
-    <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
-    <aside id="drawer" class="drawer hidden" aria-label="Online deals, add local deals, and help">
-      <div class="drawer-header">
-        <div class="drawer-tabs" role="tablist">
-          <button type="button" class="dtab active" data-dtab="digital">Online &amp; All (<span id="dtab-digital-count">0</span>)</button>
-          <button type="button" class="dtab" data-dtab="tools">Add Local, Export &amp; Help</button>
-        </div>
-        <button id="drawer-close" type="button" class="close-x" aria-label="Close panel">&times;</button>
-      </div>
-
-      <!-- Drawer Panel 1: Online & All 629 Brands -->
-      <div id="dpanel-digital" class="dpanel active">
-        <div class="dpanel-toolbar">
-          <input id="digital-search" type="search" class="clean-input" placeholder="Search 629 brands or needs (flights, glasses, ASOS...)" />
-          <div id="digital-modes" class="seg-row">
-            <button type="button" class="seg-btn active" data-mode="all">All Brands</button>
-            <button type="button" class="seg-btn" data-mode="digital">Online Only</button>
-            <button type="button" class="seg-btn" data-mode="physical">In-Store Chains</button>
-            <button type="button" class="seg-btn" data-mode="favs">&#9733; Saved</button>
-          </div>
-          <div id="digital-cats" class="chip-wrap"></div>
-        </div>
-        <div id="digital-list" class="card-list"></div>
-      </div>
-
-      <!-- Drawer Panel 2: Help + Export to Google Maps + Add Local BLC Deals -->
-      <div id="dpanel-tools" class="dpanel tools-scroll">
-        <section class="tool-block help-block">
-          <h3>How this map works</h3>
-          <ul class="help-list">
-            <li><strong>See deals on the map:</strong> Pan or zoom anywhere in the UK—the map automatically loads nearby Blue Light Card chains with the store name and deal summary printed right on the map.</li>
-            <li><strong>Search for anything:</strong> Type what you want to buy (like <code>air fryer</code>, <code>running shoes</code>, <code>tyres</code>, <code>perfume</code>) for store recommendations, a brand (<code>Nando's</code>, <code>ASOS</code>), or a UK postcode/town.</li>
-            <li><strong>Open directly in your BLC app:</strong> Tap any deal for full details and redemption steps, then tap <strong>Open [Brand] in BLC App &rarr;</strong> to jump straight to that specific brand inside your already-logged-in Blue Light Card app (or tap <strong>Show My Card</strong> at the till).</li>
-            <li><strong>Independent local pubs &amp; cafés:</strong> This map covers 280+ national UK chains (including 30 pub &amp; carvery groups) plus 360+ online brands. For independent local pubs that only appear inside your member account, tap below or add your favourites to this map.</li>
-          </ul>
-          <a class="action-btn primary full" style="margin-top:10px;" href="https://www.bluelightcard.co.uk/map" target="_blank" rel="noopener noreferrer">Open Local Offers Map in BLC App &rarr;</a>
-        </section>
-
-        <section class="tool-block">
-          <h3>Save these pins into your Google Maps app</h3>
-          <p class="tool-copy">Export the <strong id="export-pin-count">0</strong> deals currently on screen as a colour-coded <code>.kml</code> file, upload it once at <a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">Google My Maps</a>, then open Google Maps on your phone &rarr; <strong>You / Saved &rarr; Maps</strong> to toggle the overlay anytime.</p>
-          <div class="tool-btn-row">
-            <button id="btn-kml" type="button" class="action-btn primary">Download Google Maps (.kml)</button>
-            <button id="btn-geojson" type="button" class="action-btn secondary">.geojson</button>
-            <button id="btn-csv" type="button" class="action-btn secondary">.csv</button>
-          </div>
-        </section>
-
-        <section class="tool-block">
-          <h3>Add local &ldquo;Near You&rdquo; independent deals</h3>
-          <p class="tool-copy">Independent local shops in the Blue Light Card app aren't published on the web. Drop a pin on the map or paste <code>Shop Name | Postcode | Deal</code> lines below to include them on your map and Google Maps export.</p>
-          <button id="btn-pick-map" type="button" class="action-btn secondary full">Tap the map to place a local pin</button>
-
-          <form id="bulk-form" class="mini-form">
-            <textarea id="bulk-input" rows="3" class="clean-input" placeholder="Corner Roast Coffee | SW1E 5JL | 15% off hot drinks&#10;High St Barber | M1 2BZ | 20% off cuts"></textarea>
-            <button id="bulk-btn" type="submit" class="action-btn primary full">Add Pasted Local Deals</button>
-          </form>
-
-          <form id="single-pin-form" class="mini-form hidden">
-            <input id="sp-name" type="text" class="clean-input" placeholder="Business name" required />
-            <input id="sp-offer" type="text" class="clean-input" placeholder="Discount (e.g. 15% off bill)" required />
-            <input id="sp-lat" type="hidden" />
-            <input id="sp-lon" type="hidden" />
-            <button type="submit" class="action-btn primary full">Save Pin at Tapped Location</button>
-          </form>
-
-          <div id="saved-local-list" class="saved-locals"></div>
-        </section>
-
-        <section class="tool-block">
-          <h3>Add a missing UK chain</h3>
-          <form id="extra-brand-form" class="mini-form">
-            <input id="eb-name" type="text" class="clean-input" placeholder="Chain name (e.g. Greggs)" required />
-            <input id="eb-offer" type="text" class="clean-input" placeholder="Deal summary" required />
-            <button type="submit" class="action-btn secondary full">Add &amp; Show on Map</button>
-          </form>
-        </section>
-      </div>
-    </aside>
+  <div id="pick" role="status" hidden>
+    <span>Tap the map where the place is</span>
+    <button id="pick-cancel" type="button">Cancel</button>
   </div>
+
+  <button id="locate" type="button" aria-label="Go to where I am">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+  </button>
+
+  <section id="sheet" aria-label="Deals near here">
+    <button id="sheet-head" type="button" aria-expanded="false" aria-controls="list">
+      <span class="grab" aria-hidden="true"></span>
+      <span class="head-row">
+        <span id="sheet-title" role="status" aria-live="polite">Finding where you are</span>
+        <svg id="sheet-arrow" class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+      </span>
+    </button>
+    <div id="list"></div>
+  </section>
+
+  <section id="card" aria-label="Deal details" hidden></section>
+
+  <main id="page" hidden></main>
+
+  <nav id="tabs" aria-label="Main">
+    <button type="button" data-tab="map" class="on"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Near me</button>
+    <button type="button" data-tab="brands"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>All brands</button>
+    <button type="button" data-tab="saved"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>Saved</button>
+    <button type="button" data-tab="more"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>More</button>
+  </nav>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="./kml-exporter.js"></script>
+  <script src="./find.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

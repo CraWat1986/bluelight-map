@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="UTF-8"><title>Checks</title></head>
+<body><h1 id="sum">Running</h1><pre id="out"></pre>
+<script src="../web/find.js"></script>
+<script>
+/* Open this page through a local server to run the checks. Each one is a mistake the map really made, or could. */
+(async () => {
+  const deals = (await (await fetch("../data/deals.json")).json()).deals, F = window.Find;
+  const by = (n) => deals.find((d) => d.name === n), out = [];
+  const is = (what, got, want) => out.push([JSON.stringify(got) === JSON.stringify(want), what, got, want]);
+  const label = (q) => { const i = F.itemFor(q); return i && i.whole ? i.label : null; };
+
+  // Searches: towns must never be read as items, brands must win over items.
+  for (const q of ["Cottingham", "Barton", "Bath", "Hull", "Panfield", "Teddington", "Barnsley", "Matlock"]) { is(`${q} isn't an item`, label(q), null); is(`${q} isn't a brand`, F.exactBrand(q, deals), null); }
+  is("coffee", label("coffee"), "Coffee & Cafes"); is("coffee machine", label("coffee machine"), "Coffee Machines & Pods");
+  is("tyres", label("Tyres"), "Tyres, MOT & Car Parts"); is("pub food", label("pub food"), "Pubs, Carvery & Bars"); is("running shoes", label("running shoes"), "Trainers & Running Shoes");
+  for (const [q, n] of [["boots", "Boots"], ["Nandos", "Nando's"], ["m&s", "Marks & Spencer"], ["next", "Next"], ["superdrug", "Superdrug"], ["wagamama", "wagamama"], ["h samuel", "H. Samuel"], ["range", "The Range"], ["Nero", "Caffè Nero"]]) is(`${q} is ${n}`, (F.exactBrand(q, deals) || {}).name, n);
+  for (const [q, n] of [["zoo", "Zoos & Aquariums"], ["cinema", "Cinema"], ["theme park", "Theme Parks & Days Out"], ["car hire", "Car Hire"], ["hotels", "Hotels"], ["holiday", "Holidays & Flights"], ["trainers", null]]) if (n) is(`${q} is ${n}`, label(q), n); else is("trainers aren't trains", label(q) === "Trains & Coaches", false);
+  is("typing cof offers cafes first", F.itemsLike("cof")[0].label, "Coffee & Cafes");
+  is("costa finds Costa first", F.brandsLike("costa", deals)[0].name, "Costa Coffee"); is("Greggs isn't listed", F.brandsLike("Greggs", deals).length, 0);
+  is("coffee starts with cafes", F.dealsForItem(F.itemFor("coffee"), deals)[0].name, "Starbucks");
+  is("no item offers a brand without a deal", F.ITEMS.flatMap(([l]) => F.dealsForItem({ keys: F.ITEMS.find((x) => x[0] === l)[2] }, deals)).filter((d) => d.where === "none").length, 0);
+  is("every item has a deal", F.ITEMS.filter((i) => !F.dealsForItem({ keys: i[2] }, deals).length).map((i) => i[0]), []);
+  is("postcodes", ["hu6 7rx", "HU16", "M1 1AE", "Hull", "H&M"].map((q) => (F.postcode(q) || {}).kind || null), ["postcodes", "outcodes", "postcodes", null, null]);
+
+  // Deals: Blue Light Card's own wording, read 25 December 2026.
+  for (const [n, w] of [["Superdrug", "none"], ["Next", "none"], ["Vans", "online"], ["JoJo Maman Bébé", "online"], ["Hamleys", "online"], ["Pandora", "online"], ["JD Sports", "online"], ["Nando's", "card"], ["Tesco", "card"], ["Starbucks", "till"], ["Pret A Manger", "ask"], ["Miller & Carter", "ask"]]) is(`${n} is ${w}`, by(n).where, w);
+  is("online-only brands are never looked for on the map", deals.filter((d) => ["online", "none"].includes(d.where) && d.osm).length, 0);
+  is("no brand is listed twice", deals.length, new Set(deals.map((d) => d.name.toLowerCase())).size);
+  is("no two brands share an id", deals.length, new Set(deals.map((d) => d.id)).size);
+  is("every deal says what it is", deals.filter((d) => !d.offer || !d.where || !d.app).map((d) => d.name), []);
+
+  // Places: only somewhere you can use the deal.
+  const f = deals.filter((d) => d.osm).map((d) => ({ deal: d, osm: new RegExp(d.osm, "i"), web: d.web ? new RegExp(d.web, "i") : null }));
+  const place = (t) => (F.brandOf(t, f) || {}).name || null;
+  is("car park", place({ amenity: "parking", operator: "Asda" }), null); is("cash machine", place({ amenity: "atm", operator: "Sainsbury's" }), null); is("toilets", place({ amenity: "toilets", name: "Tesco Customer Toilets" }), null);
+  is("photo shop called Hilton", place({ shop: "photo", name: "Hilton Photographic" }), null); is("Showcase Amusements", place({ leisure: "amusement_arcade", name: "Showcase Amusements" }), null); is("ODEON car park", place({ amenity: "parking", name: "Odeon Car Park A" }), null);
+  is("Tesco filling station", place({ amenity: "fuel", brand: "Tesco", name: "Tesco" }), null); is("Esso", place({ amenity: "fuel", brand: "Esso" }), "Esso"); is("Tesco Express", place({ shop: "convenience", brand: "Tesco Express", name: "Tesco Express" }), "Tesco");
+  is("pub by its owner", place({ amenity: "pub", name: "The Old Grey Mare", operator: "Greene King" }), "Greene King"); is("Costa", place({ amenity: "cafe", name: "Costa" }), "Costa Coffee"); is("Boots", place({ amenity: "pharmacy", name: "Boots" }), "Boots");
+  is("Hollywood Bowl", place({ leisure: "bowling_alley", name: "Hollywood Bowl" }), "Hollywood Bowl"); is("Kew", place({ leisure: "garden", name: "Royal Botanic Gardens, Kew" }), "Kew Gardens"); is("Alton Towers", place({ tourism: "theme_park", name: "Alton Towers Resort" }), "Alton Towers Resort");
+  is("Alton Towers car park", place({ tourism: "attraction", name: "Alton Towers Car Park" }), null); is("Alton Towers Hotel", place({ tourism: "hotel", name: "Alton Towers Hotel" }), null); is("a gym called Gravity", place({ leisure: "fitness_centre", name: "Gravity" }), null);
+  is("opening hours", F.hours("Mo-Fr 09:00-17:30; Su,PH off"), "Mon-Fri 09:00-17:30, Sun, Bank holidays closed");
+
+  const bad = out.filter((x) => !x[0]);
+  document.getElementById("sum").textContent = bad.length ? `${bad.length} of ${out.length} checks failed` : `All ${out.length} checks passed`;
+  document.getElementById("out").textContent = bad.map((x) => `${x[1]}: got ${JSON.stringify(x[2])}, expected ${JSON.stringify(x[3])}`).join("\n");
+})().catch((e) => { document.getElementById("sum").textContent = "Checks could not run: " + e.message; });
+</script></body></html>

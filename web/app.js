@@ -1,1839 +1,591 @@
 (function () {
   "use strict";
+  const F = window.Find;
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const OVERPASS_MIRRORS = [
-    "https://overpass.openstreetmap.fr/api/interpreter",
+  const SERVERS = [
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.openstreetmap.fr/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
   ];
-
-  const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/bright";
-
-  // Plain, descriptive UK category filters (no jargon!)
-  const FILTERS = [
-    { id: "all", label: "All Deals", digitalCat: "all" },
-    { id: "coffee-takeaway", label: "Coffee & Takeaway", digitalCat: "food-delivery", subcategories: ["Coffee & Food on the Go", "Takeaway"] },
-    { id: "restaurants-pubs", label: "Restaurants & Pubs", digitalCat: "food-delivery", subcategories: ["Casual Dining", "Pubs & Carvery"] },
-    { id: "supermarkets", label: "Supermarkets", digitalCat: "food-delivery", categories: ["supermarkets"] },
-    { id: "high-street", label: "High Street & Shops", digitalCat: "fashion-online", categories: ["retail"] },
-    { id: "leisure", label: "Cinemas, Gyms & Hotels", digitalCat: "travel", categories: ["leisure"] },
-    { id: "motoring", label: "Fuel, MOT & Tyres", digitalCat: "travel", categories: ["motoring"] },
-    { id: "in-store-only", label: "Show Card In-Store", digitalCat: "all", inStoreOnly: true },
+  const CATS = {
+    food: ["Food and drink", "#c2410c", "orange"], supermarkets: ["Groceries", "#15803d", "grn"], retail: ["Shops", "#1d4ed8", "blu"],
+    leisure: ["Days out", "#7c3aed", "purple"], motoring: ["Cars", "#475569", "wht"], custom: ["My places", "#be185d", "pink"],
+  };
+  const CHIPS = [
+    ["all", "All", () => true],
+    ["coffee", "Coffee and takeaway", (d) => d.sub === "Coffee & Food on the Go" || d.sub === "Takeaway"],
+    ["eat", "Restaurants and pubs", (d) => d.sub === "Casual Dining" || d.sub === "Pubs & Carvery"],
+    ["groceries", "Groceries", (d) => d.cat === "supermarkets"],
+    ["shops", "Shops", (d) => d.cat === "retail"],
+    ["out", "Days out and hotels", (d) => d.cat === "leisure"],
+    ["cars", "Cars and fuel", (d) => d.cat === "motoring"],
   ];
+  const KINDS = { "fashion-online": "Clothes and sport", tech: "Tech, phones and bills", travel: "Travel", "beauty-health": "Health and beauty", "home-gifts": "Home, gifts and pets", "food-delivery": "Food and drink" };
+  // How you get the discount: the short line, then what to do.
+  const HOW = {
+    till: ["Show your card", "Show your Blue Light Card, or the code from the app, before you pay."],
+    card: ["Buy the card in the app", "Buy a Shopping Card in the Blue Light Card app first, then pay with it. The saving is in the price of the card."],
+    book: ["Get it in the app first", "Open the offer in the Blue Light Card app before you book or buy. You won’t get it by turning up."],
+    fuel: ["Needs a fuel card", "Order the free fuel card in the Blue Light Card app, then pay with it."],
+    ask: ["Check the app first", "Look this one up in the Blue Light Card app before you go."],
+    online: ["Online only", "Get the code or link in the Blue Light Card app and use it on their website. It doesn’t work in shops."],
+    none: ["No discount", ""],
+    mine: ["You added this", "Show your Blue Light Card before you pay."],
+  };
+  const CITIES = { hull: [53.7446, -0.3326, "Hull"], newcastle: [54.9783, -1.6178, "Newcastle"], london: [51.5074, -0.1278, "London"] };
+  const K = { pins: "blc_map_custom_pins_v1", chains: "blc_map_extra_brands_v1", at: "blc_map_last_location_v1", saved: "blc_map_fav_brands_v1", shops: "blc_map_shops_v2" };
+  const MIN_ZOOM = 12, WEEK = 7 * 864e5;
 
-  // Product & Need -> Recommended UK Blue Light Card stores (both physical & online!)
-  const PRODUCT_RECOMMENDATIONS = [
-    { triggers: ["air fryer", "airfryer", "kettle", "toaster", "blender", "cookware", "pan", "pots", "kitchen appliance", "slow cooker"], label: "Air Fryers & Kitchen Gear", keywords: ["ninja", "currys", "argos", "ao", "lakeland", "procook", "john lewis", "very", "dunelm", "the range", "sage", "appliances direct"], digitalCat: "tech" },
-    { triggers: ["coffee machine", "espresso", "coffee pods"], label: "Coffee Machines & Pods", keywords: ["nespresso", "sage", "currys", "argos", "ao", "john lewis", "lakeland", "very"], digitalCat: "tech" },
-    { triggers: ["vacuum", "hoover", "cordless vacuum", "carpet cleaner"], label: "Vacuums & Floorcare", keywords: ["shark", "dyson", "vax", "eufy", "currys", "ao", "argos", "john lewis", "very"], digitalCat: "tech" },
-    { triggers: ["washing machine", "fridge", "freezer", "dishwasher", "tumble dryer", "oven", "microwave", "appliance"], label: "Home Appliances", keywords: ["ao", "currys", "beko", "lg", "samsung", "marks electrical", "appliances direct", "john lewis", "argos", "very", "hughes"], digitalCat: "tech" },
-    { triggers: ["tv", "television", "oled", "soundbar", "speaker", "headphones", "earbuds", "audio"], label: "TVs, Headphones & Audio", keywords: ["currys", "samsung", "sony", "bose", "jbl", "sonos", "lg", "ao", "argos", "john lewis", "very", "apple", "hughes"], digitalCat: "tech" },
-    { triggers: ["laptop", "macbook", "chromebook", "pc", "computer", "monitor", "tablet", "ipad", "printer", "ink"], label: "Laptops, Tablets & Tech", keywords: ["currys", "apple", "dell", "hp", "lenovo", "acer", "samsung", "laptops direct", "ao", "argos", "john lewis", "very", "cartridge people"], digitalCat: "tech" },
-    { triggers: ["iphone", "phone", "smartphone", "mobile", "sim", "airtime", "phone case"], label: "Phones, SIM Plans & Cases", keywords: ["ee", "o2", "vodafone", "three", "carphone warehouse", "apple", "samsung", "id mobile", "mobiles.co.uk", "currys", "casetify", "burga", "musicmagpie"], digitalCat: "tech" },
-    { triggers: ["playstation", "ps5", "xbox", "nintendo", "gaming", "video game", "controller"], label: "Gaming & Consoles", keywords: ["playstation", "game", "cdkeys", "currys", "argos", "very", "smyths toys", "john lewis"], digitalCat: "tech" },
-    { triggers: ["broadband", "wifi", "internet", "vpn", "energy", "gas", "electric"], label: "Broadband, VPN & Bills", keywords: ["virgin media", "ee", "vodafone", "british gas", "nordvpn", "surfshark"], digitalCat: "tech" },
-    { triggers: ["mattress", "bed", "duvet", "bedding", "pillow"], label: "Mattresses, Beds & Bedding", keywords: ["simba sleep", "emma", "bensons for beds", "dusk", "dunelm", "john lewis", "wayfair", "very", "argos", "the white company", "noa & nani"], digitalCat: "home-gifts" },
-    { triggers: ["sofa", "couch", "furniture", "table", "chair", "wardrobe", "desk", "bookshelf"], label: "Sofas & Furniture", keywords: ["sofa club", "furniture village", "furniture123", "wayfair", "dunelm", "john lewis", "cotswold company", "roseland furniture", "la redoute", "argos", "very", "the range"], digitalCat: "home-gifts" },
-    { triggers: ["paint", "wallpaper", "decorating", "blinds", "rug", "tiles", "lighting", "lamp", "radiator", "bathroom"], label: "Decorating, Paint & Home", keywords: ["b&q", "wickes", "brewers", "homebase", "topps tiles", "blinds 2go", "ruggable", "i love wallpaper", "lighting direct", "plumbworld", "best heating", "dunelm", "the range"], digitalCat: "home-gifts" },
-    { triggers: ["drill", "tools", "diy", "timber", "screws", "shed", "garden", "plants", "lawnmower", "bbq", "pizza oven"], label: "DIY, Tools & Garden", keywords: ["b&q", "screwfix", "wickes", "homebase", "travis perkins", "ooni", "the range", "gardening express", "thompson & morgan", "j. parker", "aosom", "vonhaus"], digitalCat: "home-gifts" },
-    { triggers: ["running shoes", "trainers", "sneakers", "football boots", "gym shoes"], label: "Trainers & Running Shoes", keywords: ["jd sports", "nike", "adidas", "new balance", "hoka", "on running", "asics", "sportsshoes", "sports direct", "decathlon", "schuh", "foot locker", "footasylum", "office", "size?", "offspring", "skechers", "vans", "converse", "reebok", "puma", "asos"], digitalCat: "fashion-online" },
-    { triggers: ["boots", "shoes", "sandals", "heels", "loafers", "footwear", "crocs", "uggs", "wellies"], label: "Shoes & Boots", keywords: ["clarks", "schuh", "dr. martens", "timberland", "office", "dune london", "kurt geiger", "pavers", "charles clinkard", "jones bootmaker", "crocs", "ugg", "birkenstock", "fitflop", "kickers", "asos", "next", "john lewis"], digitalCat: "fashion-online" },
-    { triggers: ["coat", "jacket", "waterproof", "fleece", "outdoor", "hiking", "camping", "tent", "sleeping bag", "dryrobe"], label: "Coats, Outdoor & Camping", keywords: ["go outdoors", "blacks", "millets", "mountain warehouse", "cotswold outdoor", "the north face", "berghaus", "regatta", "craghoppers", "trespass", "tog24", "decathlon", "dryrobe", "tentbox", "fatface", "seasalt"], digitalCat: "fashion-online" },
-    { triggers: ["suit", "shirt", "tie", "menswear", "tuxedo", "wedding suit"], label: "Suits & Menswear", keywords: ["moss", "charles tyrwhitt", "hawes & curtis", "suit direct", "next", "marks & spencer", "ted baker", "paul smith", "burton", "mainline menswear", "flannels", "john lewis"], digitalCat: "fashion-online" },
-    { triggers: ["gymwear", "leggings", "sportswear", "activewear", "tracksuit", "gym"], label: "Gymwear & Fitness", keywords: ["gymshark", "gym king", "lululemon", "sweaty betty", "adanola", "tala", "aybl", "jd sports", "nike", "adidas", "under armour", "decathlon", "puregym", "the gym group", "nuffield health", "bannatyne", "peloton"], digitalCat: "fashion-online" },
-    { triggers: ["jeans", "dress", "clothes", "clothing", "jumper", "hoodie", "fashion", "lingerie", "pyjamas", "underwear"], label: "Clothes & Fashion", keywords: ["new look", "primark", "next", "zara", "h&m", "river island", "matalan", "tk maxx", "levi", "marks & spencer", "asos", "boohoo", "mango", "superdry", "monsoon", "hobbs", "white stuff", "fatface", "boux avenue", "ann summers", "lounge", "boden", "very"], digitalCat: "fashion-online" },
-    { triggers: ["perfume", "aftershave", "cologne", "fragrance"], label: "Perfume & Aftershave", keywords: ["the perfume shop", "the fragrance shop", "boots", "superdrug", "sephora", "space nk", "lookfantastic", "allbeauty", "jo malone", "penhaligon", "molton brown", "john lewis", "selfridges", "harvey nichols"], digitalCat: "beauty-health" },
-    { triggers: ["makeup", "skincare", "beauty", "cosmetics", "moisturiser", "serum", "shampoo"], label: "Makeup, Skincare & Beauty", keywords: ["boots", "superdrug", "sephora", "space nk", "lookfantastic", "cult beauty", "allbeauty", "charlotte tilbury", "clarins", "clinique", "elemis", "mac cosmetics", "no7", "lush", "the body shop", "rituals", "neal's yard", "liz earle"], digitalCat: "beauty-health" },
-    { triggers: ["hair straighteners", "hair dryer", "curler", "airwrap", "toothbrush", "shaver", "razor"], label: "Hair & Personal Electricals", keywords: ["ghd", "dyson", "shark", "boots", "superdrug", "lookfantastic", "currys", "oral-b", "philips", "braun", "argos", "john lewis"], digitalCat: "beauty-health" },
-    { triggers: ["watch", "ring", "necklace", "bracelet", "earrings", "jewellery", "jewelry", "smartwatch", "garmin"], label: "Watches & Jewellery", keywords: ["goldsmiths", "beaverbrooks", "h. samuel", "ernest jones", "pandora", "swarovski", "chisholm hunter", "garmin", "abbott lyon", "monica vinader", "missoma", "astrid & miyu", "clogau", "argento", "john lewis"], digitalCat: "fashion-online" },
-    { triggers: ["glasses", "sunglasses", "opticians", "contact lenses", "eye test"], label: "Glasses, Sunglasses & Lenses", keywords: ["vision express", "glasses direct", "boots", "ray-ban", "sunglass hut", "oakley", "feel good contacts", "lenstore"], digitalCat: "beauty-health" },
-    { triggers: ["suitcase", "luggage", "backpack", "bag", "handbag", "rucksack"], label: "Suitcases, Bags & Luggage", keywords: ["antler", "american tourister", "it luggage", "aerolite", "radley", "osprey london", "aspinal", "michael kors", "kate spade", "tk maxx", "john lewis", "argos", "matalan"], digitalCat: "travel" },
-    { triggers: ["pram", "pushchair", "buggy", "car seat", "baby", "maternity", "cot", "nappies"], label: "Baby, Prams & Maternity", keywords: ["maxi-cosi", "ickle bubba", "jojo maman", "natural baby shower", "my 1st years", "scandiborn", "boots", "argos", "john lewis", "next", "matalan", "tu clothing", "seraphine"], digitalCat: "home-gifts" },
-    { triggers: ["lego", "toys", "board game", "jellycat", "kids", "craft", "art supplies", "stationery"], label: "Toys, LEGO & Crafts", keywords: ["smyths toys", "the entertainer", "lego", "hamleys", "disney store", "hobbycraft", "ryman", "jellycat", "tonies", "early learning", "argos", "john lewis", "menkind"], digitalCat: "home-gifts" },
-    { triggers: ["dog food", "cat food", "pet", "puppy", "kitten", "flea", "dog bed"], label: "Pet Food & Supplies", keywords: ["pets at home", "zooplus", "forthglade", "pooch & mutt", "lily's kitchen", "pet drugs online", "yumove", "tesco", "sainsbury", "asda", "morrisons"], digitalCat: "home-gifts" },
-    { triggers: ["flowers", "bouquet", "birthday card", "gift", "present", "chocolate", "hamper", "photo book", "mug"], label: "Flowers, Cards & Gifts", keywords: ["bloom & wild", "interflora", "appleyard flowers", "prestige flowers", "eflorist", "bunches", "moonpig", "funky pigeon", "notonthehighstreet", "card factory", "hotel chocolat", "lindt", "thorntons", "oliver bonas", "photobox", "snapfish", "buyagift", "virgin experience", "red letter days", "etsy"], digitalCat: "home-gifts" },
-    { triggers: ["tyres", "tire", "mot", "car service", "brakes", "car battery", "wipers", "oil", "dash cam", "car parts"], label: "Tyres, MOT & Car Parts", keywords: ["kwik fit", "halfords", "ats euromaster", "national tyres", "protyre", "just tyres", "euro car parts", "gsf car parts", "nextbase", "autodoc"], digitalCat: "travel" },
-    { triggers: ["fuel", "petrol", "diesel"], label: "Fuel & Petrol Stations", keywords: ["esso"], digitalCat: "travel" },
-    { triggers: ["bike", "bicycle", "e-bike", "cycling", "helmet"], label: "Bikes & Cycling", keywords: ["halfords", "evans cycles", "decathlon", "tredz", "go outdoors"], digitalCat: "fashion-online" },
-    { triggers: ["protein", "creatine", "vitamins", "supplements", "huel", "pharmacy"], label: "Protein, Vitamins & Health", keywords: ["myprotein", "huel", "bulk", "the protein works", "bodybuilding warehouse", "holland & barrett", "vitabiotics", "healthspan", "boots", "superdrug", "pharmacy2u"], digitalCat: "beauty-health" },
-    { triggers: ["coffee", "latte", "cappuccino", "cafe", "tea", "cake", "doughnut", "cookie"], label: "Coffee & Cafes", keywords: ["starbucks", "costa", "caffè nero", "caffe nero", "pret", "tim hortons", "krispy kreme", "millie's cookies", "hotel chocolat", "nespresso"], digitalCat: "food-delivery" },
-    { triggers: ["pizza", "takeaway", "delivery", "dinner", "lunch", "burger", "chicken", "sushi", "thai", "italian", "wine"], label: "Food, Takeaway & Restaurants", keywords: ["wagamama", "nando", "pizzaexpress", "pizza hut", "domino", "papa john", "five guys", "kfc", "burger king", "wingstop", "popeyes", "prezzo", "ask italian", "zizzi", "bella italia", "bill's", "pho", "yo! sushi", "wasabi", "deliveroo", "just eat", "uber eats", "hellofresh", "gousto", "laithwaites"], digitalCat: "food-delivery" },
-    { triggers: ["pub", "pubs", "pub food", "carvery", "roast", "sunday roast", "beer", "pint", "drinks", "bar", "steakhouse"], label: "Pubs, Carvery & Bars", keywords: ["greene king", "marston", "harvester", "toby carvery", "chef & brewer", "flaming grill", "sizzling", "ember inns", "beefeater", "hungry horse", "farmhouse inns", "belhaven", "heritage pubs", "stonehouse", "all bar one", "o'neill's", "nicholson's", "vintage inns", "miller & carter", "browns", "castle pubs", "brewers fayre", "table table", "cookhouse & pub", "bar + block", "slug & lettuce", "brewdog", "hickory's", "loch fyne", "metropolitan pub", "perfectdraft"], digitalCat: "food-delivery" },
-    { triggers: ["groceries", "supermarket", "food shop", "weekly shop"], label: "Supermarkets & Groceries", keywords: ["tesco", "sainsbury", "asda", "marks & spencer", "morrisons", "waitrose", "iceland", "co-op", "farmfoods", "costco", "b&m", "ocado", "abel & cole", "gopuff"], digitalCat: "food-delivery" },
-    { triggers: ["cinema", "film", "movie", "bowling", "theme park", "zoo", "tickets", "concert", "theatre", "day out"], label: "Cinema, Tickets & Days Out", keywords: ["odeon", "cineworld", "vue", "picturehouse", "showcase", "the light", "hollywood bowl", "lane7", "alton towers", "thorpe park", "legoland", "chessington", "sea life", "london zoo", "chester zoo", "warwick castle", "go ape", "ticketmaster", "groupon", "wowcher"], digitalCat: "travel" },
-    { triggers: ["hotel", "stay", "holiday", "flight", "airport parking", "car hire", "car rental", "train", "ferry", "cruise"], label: "Hotels, Holidays & Travel", keywords: ["premier inn", "travelodge", "hilton", "best western", "malmaison", "booking.com", "airbnb", "hotels.com", "expedia", "tui", "jet2holidays", "easyjet holidays", "british airways", "virgin atlantic", "ryanair", "eurostar", "trainpal", "railcard", "national express", "enterprise", "avis", "europcar", "sixt", "holiday extras", "haven", "butlin", "parkdean", "hoseasons"], digitalCat: "travel" },
-  ];
-
-  // Quick one-tap chips shown in the Search Helper when focusing the search box
-  const SEARCH_HELPER_PRODUCTS = [
-    "Coffee", "Air Fryer", "Running Shoes", "TV & Headphones", "Perfume",
-    "MOT & Tyres", "Sofa & Mattress", "Paint & DIY", "Hotels", "Cinema",
-    "Flowers & Gifts", "Dog Food", "Laptop", "Pizza", "Pub Food"
-  ];
-  const SEARCH_HELPER_BRANDS = [
-    "Nando's", "Starbucks", "Wagamama", "Tesco", "Halfords", "Kwik Fit", "ASOS", "Dyson"
-  ];
-
-  const UK_CITY_PRESETS = {
-    london: { lat: 51.5074, lon: -0.1278, label: "London" },
-    manchester: { lat: 53.4808, lon: -2.2426, label: "Manchester" },
-    birmingham: { lat: 52.4862, lon: -1.8904, label: "Birmingham" },
-    edinburgh: { lat: 55.9533, lon: -3.1883, label: "Edinburgh" },
-    glasgow: { lat: 55.8642, lon: -4.2518, label: "Glasgow" },
-    bristol: { lat: 51.4545, lon: -2.5879, label: "Bristol" },
-    leeds: { lat: 53.8008, lon: -1.5491, label: "Leeds" },
-    liverpool: { lat: 53.4084, lon: -2.9916, label: "Liverpool" },
-    cardiff: { lat: 51.4816, lon: -3.1791, label: "Cardiff" },
-    belfast: { lat: 54.5973, lon: -5.9301, label: "Belfast" },
-    newcastle: { lat: 54.9783, lon: -1.6178, label: "Newcastle" },
-    sheffield: { lat: 53.3811, lon: -1.4701, label: "Sheffield" },
-    nottingham: { lat: 52.9548, lon: -1.1581, label: "Nottingham" },
-    leicester: { lat: 52.6369, lon: -1.1398, label: "Leicester" },
-    oxford: { lat: 51.752, lon: -1.2577, label: "Oxford" },
-    cambridge: { lat: 52.2053, lon: 0.1218, label: "Cambridge" },
-    brighton: { lat: 50.8225, lon: -0.1372, label: "Brighton" },
-    york: { lat: 53.9591, lon: -1.0815, label: "York" },
-    bath: { lat: 51.3758, lon: -2.3599, label: "Bath" },
-    southampton: { lat: 50.9097, lon: -1.4044, label: "Southampton" },
+  const store = {
+    get(k, other) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? other : v; } catch { return other; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   };
 
-  const CUSTOM_PINS_KEY = "blc_map_custom_pins_v1";
-  const EXTRA_BRANDS_KEY = "blc_map_extra_brands_v1";
-  const LAST_LOC_KEY = "blc_map_last_location_v1";
-  const FAV_BRANDS_KEY = "blc_map_fav_brands_v1";
-  const MI_TO_KM = 1.609344;
-  const MIN_SCAN_ZOOM = 12;
+  let deals = [], checked = "", finders = [], byId = new Map();
+  let map = null, mapReady = false, popup = null, meDot = null;
+  let at = { lat: 54, lon: -2.3 }, started = false, moved = false, gps = null, watching = false;
+  let places = new Map(), boxes = [], loading = false, failed = false, asking = null, turn = 0;
+  let chip = "all", only = null; // only: { ids: Set, label, item }
+  let mine = [], saved = new Set(), open = null, tab = "map", picking = false, picked = null;
+  const brandPage = { q: "", where: "all", kind: "" };
 
-  const state = {
-    categories: {},
-    brands: [],
-    compiledBrands: [],
-    allBrands: [],
-    digitalCategories: {},
-    activeFilter: "all",
-    activeRecommendation: null, // { label, query, keywords, digitalCat }
-    textFilter: "",
-    digitalSearch: "",
-    digitalMode: "all",
-    digitalCategory: "all",
-    favBrandIds: new Set(),
-    osmPlaces: [],
-    customPins: [],
-    userGps: null,
-    selectedPlace: null,
-    trayCollapsed: false,
-    fetchedBounds: null,
-    pickMode: false,
-    abortController: null,
-    moveTimer: null,
-    mapReady: false,
-  };
-
-  let map;
-  let hoverPopup;
-  let gpsMarker;
-  let gpsWatchId = null;
-
-  const el = {
-    searchForm: document.getElementById("search-form"),
-    searchInput: document.getElementById("search-input"),
-    clearSearchBtn: document.getElementById("clear-search-btn"),
-    smartDropdown: document.getElementById("smart-dropdown"),
-    categoryStrip: document.getElementById("category-strip"),
-    statusPill: document.getElementById("status-pill"),
-    statusDot: document.getElementById("status-dot"),
-    statusText: document.getElementById("status-text"),
-    pickBanner: document.getElementById("pick-banner"),
-    cancelPickBtn: document.getElementById("cancel-pick-btn"),
-    rightFabs: document.querySelector(".right-fabs"),
-    locateBtn: document.getElementById("locate-btn"),
-    toolsBtn: document.getElementById("tools-btn"),
-    bottomTray: document.getElementById("bottom-tray"),
-    trayToggleBtn: document.getElementById("tray-toggle-btn"),
-    trayTitle: document.getElementById("tray-title"),
-    trayChevron: document.getElementById("tray-chevron"),
-    onlineBridgeBtn: document.getElementById("online-bridge-btn"),
-    onlineBridgeText: document.getElementById("online-bridge-text"),
-    quickKmlBtn: document.getElementById("quick-kml-btn"),
-    dealCarousel: document.getElementById("deal-carousel"),
-    placeCard: document.getElementById("place-card"),
-    cardSaving: document.getElementById("card-saving"),
-    cardCat: document.getElementById("card-cat"),
-    cardDist: document.getElementById("card-dist"),
-    cardClose: document.getElementById("card-close"),
-    cardName: document.getElementById("card-name"),
-    cardChannels: document.getElementById("card-channels"),
-    cardOffer: document.getElementById("card-offer"),
-    cardDetails: document.getElementById("card-details"),
-    cardHowBox: document.getElementById("card-how-box"),
-    cardHow: document.getElementById("card-how"),
-    cardMeta: document.getElementById("card-meta"),
-    cardGmaps: document.getElementById("card-gmaps"),
-    cardBlc: document.getElementById("card-blc"),
-    cardAppHint: document.getElementById("card-app-hint"),
-    cardMyCard: document.getElementById("card-my-card"),
-    cardPublicInfo: document.getElementById("card-public-info"),
-    drawerBackdrop: document.getElementById("drawer-backdrop"),
-    drawer: document.getElementById("drawer"),
-    drawerClose: document.getElementById("drawer-close"),
-    dtabs: document.querySelectorAll(".dtab"),
-    dpanels: document.querySelectorAll(".dpanel"),
-    dtabDigitalCount: document.getElementById("dtab-digital-count"),
-    digitalSearch: document.getElementById("digital-search"),
-    digitalModes: document.getElementById("digital-modes"),
-    digitalCats: document.getElementById("digital-cats"),
-    digitalList: document.getElementById("digital-list"),
-    exportPinCount: document.getElementById("export-pin-count"),
-    btnKml: document.getElementById("btn-kml"),
-    btnGeojson: document.getElementById("btn-geojson"),
-    btnCsv: document.getElementById("btn-csv"),
-    btnPickMap: document.getElementById("btn-pick-map"),
-    bulkForm: document.getElementById("bulk-form"),
-    bulkInput: document.getElementById("bulk-input"),
-    bulkBtn: document.getElementById("bulk-btn"),
-    singlePinForm: document.getElementById("single-pin-form"),
-    spName: document.getElementById("sp-name"),
-    spOffer: document.getElementById("sp-offer"),
-    spLat: document.getElementById("sp-lat"),
-    spLon: document.getElementById("sp-lon"),
-    savedLocalList: document.getElementById("saved-local-list"),
-    extraBrandForm: document.getElementById("extra-brand-form"),
-    ebName: document.getElementById("eb-name"),
-    ebOffer: document.getElementById("eb-offer"),
-  };
-
-  function esc(v) {
-    return String(v == null ? "" : v)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  /* ---------- Small helpers ---------- */
+  function km(a, b) {
+    const r = Math.PI / 180, x = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(x));
   }
+  function miles(k) { const m = k / 1.609344; return m < 0.1 ? "Here" : m < 10 ? m.toFixed(1) + " mi" : Math.round(m) + " mi"; }
+  const from = () => (gps && km(gps, at) < 40 ? gps : at);
+  // How far to say a place is: from you, or from the town you searched for. Never from the middle of the map.
+  let base = null;
+  const away = (p) => (gps || base ? miles(km(gps || base, p)) : "");
+  const colour = (d) => (CATS[d.cat] || CATS.retail)[1];
+  const kindOf = (d) => (d.mine ? "mine" : d.where);
+  const weak = (d) => (d.where === "ask" ? "weak" : d.where === "none" ? "none" : "");
+  const inPerson = (d) => Boolean(d.osm) || d.mine;
+  const day = (iso) => new Date(iso + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const short = (d) => (d.where === "ask" ? "Check first" : d.offer.split(/, | when | with a |; /)[0]);
 
-  function loadStorage(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
+  /* ---------- What's on the map ---------- */
+  function setDeals(data) {
+    checked = data.checked;
+    deals = data.deals.slice();
+    for (const b of store.get(K.chains, [])) {
+      if (b && b.name && b.osmRegex) deals.push({ id: b.id, name: b.name, cat: "retail", sub: "", kind: "", where: "till", mine: true, offer: b.offer || "Discount", app: b.appUrl, osm: b.osmRegex });
     }
+    byId = new Map(deals.map((d) => [d.id, d]));
+    finders = deals.filter((d) => d.osm).map((d) => ({ deal: d, osm: new RegExp(d.osm, "i"), web: d.web ? new RegExp(d.web, "i") : null }));
   }
 
-  function saveStorage(key, val) {
-    try {
-      localStorage.setItem(key, JSON.stringify(val));
-    } catch {}
+  function mineAsPlaces() {
+    return mine.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, name: p.name, addr: p.address || "",
+      deal: { id: p.id, name: p.name, cat: "custom", sub: "", where: "till", mine: true, offer: p.offer, app: "https://www.bluelightcard.co.uk/en/local-offers" } }));
+  }
+  const allPlaces = () => [...places.values(), ...mineAsPlaces()];
+
+  function wanted(p) {
+    if (only) return only.ids.has(p.deal.id) || (p.deal.cat === "custom" && F.norm(p.name).includes(F.norm(only.label)));
+    return p.deal.cat === "custom" || CHIPS.find((c) => c[0] === chip)[2](p.deal);
   }
 
-  function haversineKm(lat1, lon1, lat2, lon2) {
-    const R = 6371;
-    const rad = (d) => (d * Math.PI) / 180;
-    const a =
-      Math.sin(rad(lat2 - lat1) / 2) ** 2 +
-      Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  // The part of the map you can see, not what's hidden behind the list.
+  function view() {
+    if (!mapReady) { const h = 0.028, w = 0.045; return { s: at.lat - h, n: at.lat + h, w: at.lon - w, e: at.lon + w }; }
+    const c = map.getContainer(), wide = innerWidth >= 820;
+    const bottom = wide ? c.clientHeight : c.clientHeight - 252;
+    const a = map.unproject([0, wide ? 0 : 60]), b = map.unproject([c.clientWidth, bottom]);
+    return { s: b.lat, n: a.lat, w: a.lng, e: b.lng };
   }
+  const within = (p, v) => p.lat >= v.s && p.lat <= v.n && p.lon >= v.w && p.lon <= v.e;
+  const closeEnough = () => !mapReady || map.getZoom() >= MIN_ZOOM;
 
-  function formatMiles(km) {
-    const mi = km / MI_TO_KM;
-    return mi < 0.1 ? `${Math.round(km * 1000)} m` : `${mi.toFixed(1)} mi`;
-  }
-
-  function isInsideUk(lat, lon) {
-    return lat >= 49.8 && lat <= 60.9 && lon >= -8.6 && lon <= 1.9;
-  }
-
-  function setStatus(kind, text) {
-    el.statusDot.className = "status-dot" + (kind ? " " + kind : "");
-    el.statusText.textContent = text;
-  }
-
-  // Concise deal overview printed directly under each store name on the map!
-  function buildShortMapDeal(offer, redemption) {
-    const s = String(offer || "").trim();
-    const pct = s.match(/(\d+(?:\.\d+)?%)/);
-    const gbp = s.match(/(£\d+(?:\.\d+)?)/);
-    if (redemption === "shopping-card") {
-      return pct ? `${pct[1]} Shopping Card` : "Shopping Card deal";
-    }
-    if (redemption === "fuel-card") return "Fuel Card savings";
-    if (pct) {
-      if (/food/i.test(s)) return `${pct[1]} off food`;
-      if (/bill|order/i.test(s)) return `${pct[1]} off bill`;
-      if (/\bmot\b|servicing|car service/i.test(s)) return `${pct[1]} off MOT/service`;
-      if (/sim|airtime|plan/i.test(s)) return `${pct[1]} off plans`;
-      if (/membership/i.test(s)) return `${pct[1]} off gym`;
-      if (/full price/i.test(s)) return `${pct[1]} off full price`;
-      return `${pct[1]} off`;
-    }
-    if (gbp) {
-      if (/servicing|car service/i.test(s)) return `${gbp[1]} off servicing`;
-      if (/tyre/i.test(s)) return `${gbp[1]} off tyres`;
-      if (/holiday/i.test(s)) return `${gbp[1]} off holidays`;
-      return `${gbp[1]} off`;
-    }
-    if (/cinema/i.test(s)) return "Cinema vouchers";
-    if (/hotel/i.test(s)) return "Hotel savings";
-    return s.length > 24 ? s.slice(0, 22).trim() + "…" : s;
-  }
-
-  function extractSavingBadge(offer, redemption) {
-    const text = String(offer || "");
-    const pct = text.match(/(\d+(?:\.\d+)?%)/);
-    const gbp = text.match(/(£\d+(?:\.\d+)?)/);
-    if (redemption === "shopping-card") {
-      return { text: pct ? `${pct[1]} CARD` : "SHOPPING CARD", cls: "card-type" };
-    }
-    if (redemption === "fuel-card") return { text: "FUEL CARD", cls: "voucher-type" };
-    if (pct) return { text: `${pct[1]} OFF`, cls: redemption === "voucher" ? "voucher-type" : "" };
-    if (gbp) return { text: `${gbp[1]} OFF`, cls: "voucher-type" };
-    if (redemption === "voucher") return { text: "VOUCHER", cls: "voucher-type" };
-    return { text: "MEMBER DEAL", cls: "" };
-  }
-
-  // Match any product or everyday need the user wants to buy -> recommended BLC stores
-  function matchProductRecommendation(rawQuery) {
-    const q = rawQuery.trim().toLowerCase();
-    if (q.length < 2) return null;
-    for (const rec of PRODUCT_RECOMMENDATIONS) {
-      for (const trig of rec.triggers) {
-        if (q === trig || q.includes(trig) || (q.length >= 3 && trig.startsWith(q))) {
-          return { ...rec, query: rawQuery.trim() };
-        }
-      }
-    }
-    return null;
-  }
-
-  function brandMatchesKeyword(brandName, kw) {
-    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`(^|\\b)${escaped}($|\\b)`, "i").test(brandName);
-  }
-
-  function getRecommendedBrandsFor(rec) {
-    if (!rec || !rec.keywords) return [];
-    const onMapIds = new Set(getAllPlaces().map((p) => p.brandId));
-    return state.allBrands
-      .filter((b) => rec.keywords.some((kw) => brandMatchesKeyword(b.name, kw)))
-      .sort((a, b) => {
-        const ia = rec.keywords.findIndex((kw) => brandMatchesKeyword(a.name, kw));
-        const ib = rec.keywords.findIndex((kw) => brandMatchesKeyword(b.name, kw));
-        const aMap = onMapIds.has(a.id) ? 0 : 1;
-        const bMap = onMapIds.has(b.id) ? 0 : 1;
-        if (ia !== ib) return ia - ib;
-        if (aMap !== bMap) return aMap - bMap;
-        return a.name.localeCompare(b.name);
-      });
-  }
-
-  async function loadCatalogs() {
-    let data = window.__EMBEDDED_BRANDS__ || null;
-    if (!data) {
-      for (const p of ["../data/brands.json", "./data/brands.json", "/data/brands.json"]) {
-        try {
-          const r = await fetch(p);
-          if (r.ok) {
-            data = await r.json();
-            break;
-          }
-        } catch {}
-      }
-    }
-    if (!data) throw new Error("Failed to load brand catalog.");
-    state.categories = data.metadata.categories;
-    state.brands = [...data.brands];
-    const extra = loadStorage(EXTRA_BRANDS_KEY, []);
-    if (Array.isArray(extra)) {
-      for (const b of extra) {
-        if (b && b.id && !state.brands.some((x) => x.id === b.id)) state.brands.push(b);
-      }
-    }
-    state.compiledBrands = state.brands.map((b) => ({
-      ...b,
-      regex: new RegExp(b.osmRegex, "i"),
-      websiteRe: b.websiteRegex ? new RegExp(b.websiteRegex, "i") : null,
-    }));
-
-    let allData = window.__EMBEDDED_ALL_BRANDS__ || null;
-    if (!allData) {
-      for (const p of ["../data/all-brands.json", "./data/all-brands.json", "/data/all-brands.json"]) {
-        try {
-          const r = await fetch(p);
-          if (r.ok) {
-            allData = await r.json();
-            break;
-          }
-        } catch {}
-      }
-    }
-    if (allData && Array.isArray(allData.brands)) {
-      state.allBrands = allData.brands;
-      state.digitalCategories = (allData.metadata && allData.metadata.digitalCategories) || {};
-    }
-    state.favBrandIds = new Set(loadStorage(FAV_BRANDS_KEY, []));
-  }
-
-  function initMap() {
-    map = new maplibregl.Map({
-      container: "map",
-      style: MAP_STYLE_URL,
-      center: [-1.8, 53.2],
-      zoom: 6,
-      attributionControl: true,
-    });
-
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-
-    hoverPopup = new maplibregl.Popup({
-      closeButton: false,
-      closeOnClick: false,
-      offset: 14,
-      className: "deal-hover-popup",
-    });
-
-    map.on("load", () => {
-      state.mapReady = true;
-
-      map.addSource("blc-places", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-        cluster: true,
-        clusterMaxZoom: 13,
-        clusterRadius: 42,
-      });
-
-      map.addSource("selected-highlight", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-
-      map.addLayer({
-        id: "selected-ring",
-        type: "circle",
-        source: "selected-highlight",
-        paint: {
-          "circle-radius": 20,
-          "circle-color": "#1d4ed8",
-          "circle-opacity": 0.24,
-          "circle-stroke-width": 2.5,
-          "circle-stroke-color": "#0b2545",
-        },
-      });
-
-      map.addLayer({
-        id: "clusters",
-        type: "circle",
-        source: "blc-places",
-        filter: ["has", "point_count"],
-        paint: {
-          "circle-color": "#0b2545",
-          "circle-radius": ["step", ["get", "point_count"], 17, 15, 21, 50, 26],
-          "circle-stroke-width": 2.5,
-          "circle-stroke-color": "#ffffff",
-        },
-      });
-
-      map.addLayer({
-        id: "cluster-count",
-        type: "symbol",
-        source: "blc-places",
-        filter: ["has", "point_count"],
-        layout: {
-          "text-field": ["get", "point_count_abbreviated"],
-          "text-font": ["Noto Sans Bold"],
-          "text-size": 12.5,
-        },
-        paint: { "text-color": "#ffffff" },
-      });
-
-      map.addLayer({
-        id: "unclustered-point",
-        type: "circle",
-        source: "blc-places",
-        filter: ["!", ["has", "point_count"]],
-        paint: {
-          "circle-color": ["get", "color"],
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 7.5, 16, 10.5],
-          "circle-stroke-width": 2.5,
-          "circle-stroke-color": "#ffffff",
-        },
-      });
-
-      // Atomic two-line on-map label: bold navy Store Name + emerald green Deal Overview underneath
-      map.addLayer({
-        id: "unclustered-label",
-        type: "symbol",
-        source: "blc-places",
-        minzoom: 13.5,
-        filter: ["!", ["has", "point_count"]],
-        layout: {
-          "text-field": [
-            "format",
-            ["get", "displayName"], {},
-            "\n", {},
-            ["get", "shortDeal"], { "font-scale": 0.88, "text-color": "#047857" },
-          ],
-          "text-font": ["Noto Sans Bold"],
-          "text-size": 11.5,
-          "text-line-height": 1.15,
-          "text-max-width": 14,
-          "text-offset": [0, 1.1],
-          "text-anchor": "top",
-          "text-optional": true,
-        },
-        paint: {
-          "text-color": "#0b2545",
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 2.0,
-        },
-      });
-
-      map.on("click", "clusters", (e) => {
-        const feats = map.queryRenderedFeatures(e.point, { layers: ["clusters"] });
-        if (!feats.length) return;
-        const clusterId = feats[0].properties.cluster_id;
-        map.getSource("blc-places").getClusterExpansionZoom(clusterId, (err, zoom) => {
-          if (err) return;
-          map.easeTo({ center: feats[0].geometry.coordinates, zoom: Math.min(zoom + 0.6, 17) });
-        });
-      });
-
-      ["unclustered-point", "unclustered-label"].forEach((layer) => {
-        map.on("click", layer, (e) => {
-          if (state.pickMode) return;
-          const feat = e.features && e.features[0];
-          if (!feat) return;
-          const place = getAllPlaces().find((p) => p.id === feat.properties.id);
-          if (place) {
-            hoverPopup.remove();
-            selectPlace(place, false);
-          }
-        });
-
-        map.on("mouseenter", layer, (e) => {
-          if (state.pickMode) return;
-          map.getCanvas().style.cursor = "pointer";
-          const feat = e.features && e.features[0];
-          if (!feat) return;
-          const p = getAllPlaces().find((x) => x.id === feat.properties.id);
-          if (!p) return;
-          const how = window.BlcExporter.REDEMPTION_LABELS[p.redemption] || "";
-          hoverPopup
-            .setLngLat([p.lon, p.lat])
-            .setHTML(
-              `<div class="hover-card-name">${esc(p.displayName)}</div>` +
-                `<div class="hover-card-deal">${esc(p.offer)}</div>` +
-                `<div class="hover-card-how">${esc(how)} · Click for details</div>`
-            )
-            .addTo(map);
-        });
-
-        map.on("mouseleave", layer, () => {
-          if (!state.pickMode) map.getCanvas().style.cursor = "";
-          hoverPopup.remove();
-        });
-      });
-
-      map.on("mouseenter", "clusters", () => {
-        if (!state.pickMode) map.getCanvas().style.cursor = "pointer";
-      });
-      map.on("mouseleave", "clusters", () => {
-        if (!state.pickMode) map.getCanvas().style.cursor = "";
-      });
-
-      map.on("click", (e) => {
-        hideDropdown();
-        if (state.pickMode) {
-          el.spLat.value = e.lngLat.lat.toFixed(6);
-          el.spLon.value = e.lngLat.lng.toFixed(6);
-          setPickMode(false);
-          openDrawer("tools");
-          el.singlePinForm.classList.remove("hidden");
-          el.spName.focus();
-          return;
-        }
-        const hit = map.queryRenderedFeatures(e.point, {
-          layers: ["clusters", "unclustered-point", "unclustered-label"],
-        });
-        if (!hit.length) closePlaceCard();
-      });
-
-      map.on("moveend", () => {
-        clearTimeout(state.moveTimer);
-        state.moveTimer = setTimeout(() => maybeScanViewport(false), 400);
-      });
-
-      renderAll();
-      startInitialLocate();
-    });
-  }
-
-  function placeGpsMarker(lat, lon) {
-    if (gpsMarker) gpsMarker.remove();
-    const dot = document.createElement("div");
-    dot.className = "gps-dot";
-    gpsMarker = new maplibregl.Marker({ element: dot }).setLngLat([lon, lat]).addTo(map);
-  }
-
-  function requestGps(timeoutMs = 6000) {
-    return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject(new Error("No GPS"));
-      navigator.geolocation.getCurrentPosition(
-        (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-        (err) => reject(err),
-        { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 }
-      );
-    });
-  }
-
-  function startLiveGpsWatch() {
-    if (!navigator.geolocation || gpsWatchId !== null) return;
-    gpsWatchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        const gps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-        state.userGps = gps;
-        placeGpsMarker(gps.lat, gps.lon);
-      },
-      () => {},
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
-    );
-  }
-
-  async function detectUkIp() {
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 3200);
-      const r = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl.signal });
-      clearTimeout(t);
-      if (!r.ok) return null;
-      const g = await r.json();
-      const lat = Number(g.latitude);
-      const lon = Number(g.longitude);
-      if (Number.isFinite(lat) && Number.isFinite(lon) && isInsideUk(lat, lon)) {
-        return { lat, lon };
-      }
-    } catch {}
-    return null;
-  }
-
-  async function startInitialLocate() {
-    setStatus("loading", "Finding your location...");
-    try {
-      const gps = await requestGps(5500);
-      state.userGps = gps;
-      placeGpsMarker(gps.lat, gps.lon);
-      startLiveGpsWatch();
-      saveStorage(LAST_LOC_KEY, gps);
-      map.jumpTo({ center: [gps.lon, gps.lat], zoom: 14.3 });
-      maybeScanViewport(true);
-      return;
-    } catch {}
-
-    const saved = loadStorage(LAST_LOC_KEY, null);
-    if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) {
-      map.jumpTo({ center: [saved.lon, saved.lat], zoom: 14 });
-      maybeScanViewport(true);
-      return;
-    }
-
-    const ip = await detectUkIp();
-    if (ip) {
-      map.jumpTo({ center: [ip.lon, ip.lat], zoom: 13.8 });
-      maybeScanViewport(true);
-      return;
-    }
-
-    setStatus("warn", "Tap 'My Location' or search a UK postcode / item to buy");
-  }
-
-  async function locateMeNow() {
-    setStatus("loading", "Finding your live GPS location...");
-    try {
-      const gps = await requestGps(9000);
-      state.userGps = gps;
-      placeGpsMarker(gps.lat, gps.lon);
-      startLiveGpsWatch();
-      saveStorage(LAST_LOC_KEY, gps);
-      map.flyTo({ center: [gps.lon, gps.lat], zoom: 14.6, duration: 750 });
-    } catch {
-      setStatus("error", "Location access blocked — search a postcode or pan the map");
-    }
-  }
-
-  async function resolveUkPlace(query) {
-    const q = query.trim();
-    const preset = UK_CITY_PRESETS[q.toLowerCase()];
-    if (preset) return preset;
-
-    const cleaned = q.replace(/\s+/g, "");
-    if (/^[a-z]{1,2}\d[a-z\d]?\d[a-z]{2}$/i.test(cleaned)) {
-      const r = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(cleaned)}`);
-      if (r.ok) {
-        const j = await r.json();
-        if (j.result) return { lat: j.result.latitude, lon: j.result.longitude, label: j.result.postcode };
-      }
-    }
-    if (/^[a-z]{1,2}\d[a-z\d]?$/i.test(cleaned)) {
-      const r = await fetch(`https://api.postcodes.io/outcodes/${encodeURIComponent(cleaned)}`);
-      if (r.ok) {
-        const j = await r.json();
-        if (j.result) return { lat: j.result.latitude, lon: j.result.longitude, label: j.result.outcode };
-      }
-    }
-
-    const nom = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&countrycodes=gb&limit=1&q=${encodeURIComponent(q)}`,
-      { headers: { Accept: "application/json" } }
-    );
-    if (nom.ok) {
-      const hits = await nom.json();
-      if (hits && hits.length) {
-        return { lat: Number(hits[0].lat), lon: Number(hits[0].lon), label: hits[0].display_name.split(",")[0] };
-      }
-    }
-    return null;
-  }
-
-  function isLikelyPoi(tags) {
-    if (!tags) return false;
-    if (tags.highway || tags.public_transport || tags.railway || tags.route || tags.waterway) return false;
-    return Boolean(
-      tags.shop ||
-        tags.amenity ||
-        tags.leisure ||
-        tags.tourism ||
-        tags.craft ||
-        tags.office ||
-        tags.brand ||
-        (tags.building && tags.building !== "yes")
-    );
-  }
-
-  function formatAddr(tags) {
-    if (!tags) return "";
-    return [
-      [tags["addr:housenumber"], tags["addr:street"]].filter(Boolean).join(" "),
-      tags["addr:suburb"] || tags["addr:city"] || tags["addr:town"],
-      tags["addr:postcode"],
-    ]
-      .filter(Boolean)
-      .join(", ");
-  }
-
-  function matchBrand(tags) {
-    // 1. Check website / contact:website first (pinpoints exact sub-brand e.g. Farmhouse Inns / Stonehouse / Greene King on locally named pubs!)
-    const site = (tags.website || tags["contact:website"] || "").trim();
-    if (site) {
-      let parentMatch = null;
-      for (const b of state.compiledBrands) {
-        if (b.websiteRe && b.websiteRe.test(site)) {
-          if (b.id === "greene-king" || b.id === "marstons") parentMatch = b;
-          else return b;
-        }
-      }
-      if (parentMatch) return parentMatch;
-    }
-
-    // 2. Check brand, name, then operator (preferring specific sub-brand over parent operator)
-    const candidates = [tags.brand, tags.name, tags.operator].filter(Boolean);
-    let fallback = null;
-    for (const c of candidates) {
-      const trimmed = c.trim();
-      for (const b of state.compiledBrands) {
-        if (b.regex.test(trimmed)) {
-          if (b.id === "greene-king" || b.id === "marstons") fallback = fallback || b;
-          else return b;
-        }
-      }
-    }
-    return fallback;
-  }
-
-  function processElements(elements) {
-    const ref = state.userGps || { lat: map.getCenter().lat, lon: map.getCenter().lng };
-    const matched = [];
-    for (const item of elements || []) {
-      const tags = item.tags || {};
-      if (!isLikelyPoi(tags)) continue;
-      const lat = item.lat != null ? item.lat : item.center && item.center.lat;
-      const lon = item.lon != null ? item.lon : item.center && item.center.lon;
-      if (lat == null || lon == null) continue;
-      const brand = matchBrand(tags);
-      if (!brand) continue;
-
-      const osmName = tags.name || brand.name;
-      const displayName =
-        osmName.toLowerCase().includes(brand.name.toLowerCase()) ||
-        brand.name.toLowerCase().includes(osmName.toLowerCase())
-          ? osmName
-          : `${osmName} (${brand.name})`;
-
-      const address = formatAddr(tags);
-      matched.push({
-        id: `osm-${item.type}-${item.id}`,
-        brandId: brand.id,
-        brandName: brand.name,
-        name: osmName,
-        displayName,
-        category: brand.category,
-        subcategory: brand.subcategory,
-        redemption: brand.redemption,
-        offer: brand.offer,
-        details: brand.details || "",
-        howToUse: brand.howToUse || "",
-        channels: brand.channels || [],
-        shortDeal: buildShortMapDeal(brand.offer, brand.redemption),
-        appUrl: brand.appUrl || brand.blcUrl,
-        blcUrl: brand.appUrl || brand.blcUrl,
-        publicUrl: brand.publicUrl || "",
-        lat,
-        lon,
-        address,
-        openingHours: tags.opening_hours || "",
-        phone: tags.phone || tags["contact:phone"] || "",
-        website: tags.website || tags["contact:website"] || "",
-        distanceKm: haversineKm(ref.lat, ref.lon, lat, lon),
-        richness: (address ? 2 : 0) + (tags.opening_hours ? 1 : 0),
-      });
-    }
-
-    matched.sort((a, b) => b.richness - a.richness || a.distanceKm - b.distanceKm);
-    const deduped = [];
-    for (const p of matched) {
-      if (
-        !deduped.some(
-          (ex) => ex.brandId === p.brandId && haversineKm(ex.lat, ex.lon, p.lat, p.lon) < 0.065
-        )
-      ) {
-        deduped.push(p);
-      }
-    }
-    deduped.sort((a, b) => a.distanceKm - b.distanceKm);
-    return deduped;
-  }
-
-  function boundsCoveredBy(inner, outer) {
-    if (!outer) return false;
-    return inner.s >= outer.s && inner.w >= outer.w && inner.n <= outer.n && inner.e <= outer.e;
-  }
-
-  async function maybeScanViewport(force) {
-    if (!state.mapReady) return;
-    const zoom = map.getZoom();
-    const b = map.getBounds();
-    const cur = { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() };
-    const spanKm = haversineKm(cur.s, cur.w, cur.n, cur.e);
-
-    if (zoom < MIN_SCAN_ZOOM || spanKm > 18) {
-      setStatus("warn", "Zoom in closer to see deals on the map");
-      return;
-    }
-
-    const c = map.getCenter();
-    saveStorage(LAST_LOC_KEY, { lat: c.lat, lon: c.lng });
-
-    if (!force && boundsCoveredBy(cur, state.fetchedBounds)) {
-      renderAll();
-      return;
-    }
-
-    const latPad = (cur.n - cur.s) * 0.22;
-    const lonPad = (cur.e - cur.w) * 0.22;
-    const fetchBox = {
-      s: cur.s - latPad,
-      w: cur.w - lonPad,
-      n: cur.n + latPad,
-      e: cur.e + lonPad,
+  function toPlace(el) {
+    const t = el.tags || {}, lat = el.lat != null ? el.lat : (el.center || {}).lat, lon = el.lon != null ? el.lon : (el.center || {}).lon;
+    if (lat == null) return null;
+    const deal = F.brandOf(t, finders);
+    if (!deal) return null;
+    const own = t.name || deal.name, a = F.norm(own).replace(/ /g, ""), b = F.norm(deal.name).replace(/ /g, "");
+    return {
+      id: el.type[0] + el.id, lat, lon, deal,
+      name: a.includes(b) || b.includes(a) ? own : `${own} (${deal.name.replace(/ Pubs$/, "")})`,
+      addr: [[t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" "), t["addr:city"] || t["addr:town"], t["addr:postcode"]].filter(Boolean).join(", "),
+      hours: F.hours(t.opening_hours), phone: t.phone || t["contact:phone"] || "",
     };
-
-    if (state.abortController) state.abortController.abort();
-    state.abortController = new AbortController();
-
-    setStatus("loading", "Loading Blue Light Card deals here...");
-    const pat = state.brands.map((br) => `(${br.osmRegex})`).join("|");
-    const webPat = state.brands
-      .filter((br) => br.websiteRegex)
-      .map((br) => `(${br.websiteRegex})`)
-      .join("|");
-    const bboxStr = `${fetchBox.s.toFixed(5)},${fetchBox.w.toFixed(5)},${fetchBox.n.toFixed(5)},${fetchBox.e.toFixed(5)}`;
-    const webClauses = webPat
-      ? `\n  node(${bboxStr})["website"~"${webPat}",i];\n  way(${bboxStr})["website"~"${webPat}",i];`
-      : "";
-    const query = `[out:json][timeout:25];
-(
-  node(${bboxStr})["name"~"${pat}",i];
-  way(${bboxStr})["name"~"${pat}",i];
-  node(${bboxStr})["brand"~"${pat}",i];
-  way(${bboxStr})["brand"~"${pat}",i];
-  node(${bboxStr})["operator"~"${pat}",i];
-  way(${bboxStr})["operator"~"${pat}",i];${webClauses}
-);
-out center tags;`;
-
-    for (let i = 0; i < OVERPASS_MIRRORS.length; i++) {
-      try {
-        const res = await fetch(OVERPASS_MIRRORS[i], {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ data: query }),
-          signal: state.abortController.signal,
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        if (!text.trim().startsWith("{")) throw new Error("Busy");
-        const json = JSON.parse(text);
-        state.osmPlaces = processElements(json.elements);
-        state.fetchedBounds = fetchBox;
-        renderAll();
-        return;
-      } catch (err) {
-        if (err.name === "AbortError") return;
-      }
+  }
+  function addPlaces(els) {
+    for (const el of els) {
+      const p = toPlace(el);
+      if (!p || places.has(p.id)) continue;
+      // The same shop is sometimes drawn twice, as a point and as a building.
+      const twin = [...places.values()].find((o) => o.deal === p.deal && km(o, p) < 0.065);
+      if (twin) { if (!twin.addr) twin.addr = p.addr; if (!twin.hours) twin.hours = p.hours; continue; }
+      places.set(p.id, p);
     }
-    setStatus("error", "Map data busy — pan slightly to retry");
   }
 
-  function getAllPlaces() {
-    const ref = state.userGps || (map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : { lat: 53, lon: -2 });
-    const customs = state.customPins.map((pin) => ({
-      ...pin,
-      category: "custom",
-      subcategory: "Local Independent",
-      redemption: "in-store",
-      brandName: pin.name,
-      displayName: pin.name,
-      shortDeal: buildShortMapDeal(pin.offer, "in-store"),
-      blcUrl: "https://www.bluelightcard.co.uk/en/local-offers",
-      distanceKm: haversineKm(ref.lat, ref.lon, pin.lat, pin.lon),
-    }));
-    return [...state.osmPlaces, ...customs];
+  // Ask one map server; if it's slow or busy, ask the next as well and take whichever answers first.
+  function askServers(query, signal) {
+    return new Promise((done, fail) => {
+      let n = 0, left = SERVERS.length, over = false, timer;
+      const stop = new AbortController();
+      const finish = (fn, v) => { if (!over) { over = true; clearTimeout(timer); stop.abort(); fn(v); } };
+      signal.addEventListener("abort", () => finish(fail, new DOMException("", "AbortError")));
+      const next = () => {
+        clearTimeout(timer);
+        if (over || n >= SERVERS.length) return;
+        fetch(SERVERS[n++], { method: "POST", body: new URLSearchParams({ data: query }), signal: stop.signal })
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+          .then((j) => (j.remark && !j.elements.length ? Promise.reject(new Error("busy")) : finish(done, j.elements)))
+          .catch(() => { if (!--left) finish(fail, new Error("busy")); else next(); });
+        timer = setTimeout(next, 5000);
+      };
+      next();
+    });
+  }
+  const box = (v) => [v.s, v.w, v.n, v.e].map((x) => x.toFixed(4)).join(",");
+
+  async function load(force) {
+    if (!started || !closeEnough()) return draw();
+    const v = view();
+    if (!force && boxes.some((b) => v.s >= b.s && v.n <= b.n && v.w >= b.w && v.e <= b.e)) return draw();
+    const h = (v.n - v.s) * 0.3, w = (v.e - v.w) * 0.3, want = { s: v.s - h, n: v.n + h, w: v.w - w, e: v.e + w };
+    if (asking) asking.abort();
+    const ctl = (asking = new AbortController()), me = ++turn;
+    loading = true; failed = false; draw();
+    const names = finders.map((f) => f.deal.osm).join("|");
+    const pubs = finders.filter((f) => f.deal.sub === "Pubs & Carvery").map((f) => f.deal.osm).join("|");
+    const sites = finders.filter((f) => f.web).map((f) => f.deal.web).join("|");
+    try {
+      const els = await askServers(
+        `[out:json][timeout:25][bbox:${box(want)}];(nwr["name"~"${names}",i];nwr["brand"~"${names}",i];nwr["amenity"]["operator"~"${pubs}",i];nwr["amenity"]["website"~"${sites}",i];);out center tags;`, ctl.signal);
+      if (places.size > 3000) { places.clear(); boxes = []; }
+      addPlaces(els);
+      boxes.push(want);
+      const near = [...places.values()].filter((p) => within(p, want)).slice(0, 700);
+      store.set(K.shops, { on: Date.now(), checked, box: want, list: near.map((p) => ({ ...p, deal: p.deal.id })) });
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      failed = true;
+    }
+    if (me === turn) { loading = false; draw(); }
   }
 
-  function matchesActiveFilters(p) {
-    const filt = FILTERS.find((f) => f.id === state.activeFilter) || FILTERS[0];
-    if (filt.inStoreOnly && p.redemption !== "in-store") return false;
-    if (filt.categories && p.category !== "custom" && !filt.categories.includes(p.category)) {
-      return false;
+  /* ---------- Drawing ---------- */
+  function rowFor(p, extra) {
+    const d = p.deal, line = HOW[kindOf(d)][0];
+    return `<button type="button" class="row ${weak(d)}" data-place="${esc(p.id)}" style="--c:${colour(d)}"><span class="dot"></span><span class="mid"><b>${esc(p.name)}</b>
+      <span class="offer">${esc(d.offer)}</span><span class="how">${esc(line)}${extra ? ` · ${extra} more` : ""}</span></span><span class="end">${away(p)}</span></button>`;
+  }
+  function brandRow(d) {
+    const end = d.where === "ask" ? "Check first" : d.where === "online" || d.where === "none" ? "" : "In shops";
+    const how = d.where === "ask" || d.where === "none" ? "" : `<span class="how">${esc(HOW[kindOf(d)][0])}</span>`;
+    return `<button type="button" class="row ${weak(d)}" data-brand="${esc(d.id)}"><span class="mid"><b>${esc(d.name)}</b><span class="offer">${esc(d.offer)}</span>${how}</span><span class="end">${end}</span></button>`;
+  }
+
+  function draw() {
+    const v = view(), far = !closeEnough(), here = far ? [] : allPlaces().filter((p) => wanted(p) && within(p, v));
+    const o = from();
+    here.sort((a, b) => km(o, a) - km(o, b));
+    $("chips").innerHTML = CHIPS.map(([id, label]) => `<button type="button" class="chip ${!only && chip === id ? "on" : ""}" aria-pressed="${!only && chip === id}" data-chip="${id}">${label}</button>`).join("");
+
+    const n = here.length, what = only ? ` for ${only.label}` : "";
+    const title = !started ? "Where are you?" : far ? "Zoom in to see deals" : loading && !n ? "Looking for deals" : failed && !n ? "Couldn’t load the shops" : n ? `${n} ${n === 1 ? "place" : "places"} here${what}` : `Nothing here${what}`;
+    if ($("sheet-title").textContent !== title) $("sheet-title").textContent = title;
+
+    let html = "";
+    if (only && !only.one) html += here.map((p) => rowFor(p)).join("");
+    else if (only) html += here.map((p) => rowFor(p)).join("");
+    else {
+      const groups = new Map();
+      for (const p of here) { const k = p.deal.cat === "custom" ? p.id : p.deal.id; if (groups.has(k)) groups.get(k).more++; else groups.set(k, { p, more: 0 }); }
+      html += [...groups.values()].map((g) => rowFor(g.p, g.more)).join("");
     }
-    if (filt.subcategories && p.category !== "custom" && !filt.subcategories.includes(p.subcategory)) {
-      return false;
+    if (!started) html = `<div class="say"><p>Search for a town or postcode above, or let the map use your location.</p><div class="btns"><button type="button" class="btn main" data-do="locate">Use my location</button></div></div>`;
+    else if (far) html = `<div class="say"><div class="btns"><button type="button" class="btn main" data-do="closer">Zoom in</button></div></div>`;
+    else if (failed && !n) html = `<div class="say"><p>The free map service is busy. It usually clears in a minute.</p><div class="btns"><button type="button" class="btn main" data-do="retry">Try again</button></div></div>`;
+    else if (!n && !loading) {
+      html = `<div class="say"><p>${only ? "Move the map, or look further away." : "Move the map or zoom out to look further."}</p><div class="btns">${only && only.ids.size ? `<button type="button" class="btn main" data-do="further">Find the nearest</button>` : ""}</div></div>`;
     }
-    if (state.activeRecommendation && state.activeRecommendation.keywords) {
-      if (
-        !state.activeRecommendation.keywords.some(
-          (kw) => brandMatchesKeyword(p.brandName, kw) || brandMatchesKeyword(p.displayName, kw)
-        )
-      ) {
-        return false;
-      }
-    } else if (state.textFilter) {
-      const hay = `${p.displayName} ${p.brandName} ${p.offer} ${p.address} ${p.subcategory}`.toLowerCase();
-      if (!hay.includes(state.textFilter.toLowerCase())) return false;
+    if (only && only.item) {
+      const net = [...only.ids].map((i) => byId.get(i)).filter((d) => d && d.where === "online");
+      if (net.length) html += `<button type="button" class="row" data-do="net"><span class="mid"><b>${net.length} online ${net.length === 1 ? "shop" : "shops"} for ${esc(only.label)}</b><span class="how">${esc(net.slice(0, 3).map((d) => d.name).join(", "))}</span></span></button>`;
     }
+    if (n && failed) html += `<div class="say"><p>Some shops may be missing. The map service is busy.</p><button type="button" class="btn" data-do="retry">Try again</button></div>`;
+    const list = $("list"), top = list.scrollTop;
+    if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; list.scrollTop = top; }
+
+    if (!mapReady) return;
+    const shown = allPlaces().filter(wanted);
+    map.getSource("deals").setData({ type: "FeatureCollection", features: shown.map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+      properties: { id: p.id, name: p.name, offer: short(p.deal), color: colour(p.deal), weak: p.deal.where === "ask" ? 1 : 0 } })) });
+    const s = open && open.place;
+    map.getSource("chosen").setData({ type: "FeatureCollection", features: s ? [{ type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] }, properties: {} }] : [] });
+  }
+
+  /* ---------- One deal ---------- */
+  function showDeal(deal, place) {
+    if (!open) history.pushState({ card: 1 }, "");
+    open = { deal, place: place || null };
+    const d = deal, k = kindOf(d), id = d.id, how = HOW[k][1];
+    const app = d.app || `https://www.bluelightcard.co.uk/search?q=${encodeURIComponent(d.name)}`;
+    const where = place ? [away(place).replace(/mi$/, "mi away"), place.addr].filter(Boolean).join(" · ") : d.where === "online" || d.where === "none" ? "" : "Has shops you can visit";
+    const src = d.mine || (d.where === "ask" && !d.page) ? "" : `From ${d.page ? `<a href="${esc(d.page)}" target="_blank" rel="noopener">Blue Light Card’s public pages</a>` : "Blue Light Card’s public pages"}, ${day(checked)}. Offers change, so check the app.`;
+    $("card").className = weak(d);
+    $("card").innerHTML = `
+      <div class="card-top"><h2>${esc(place ? place.name : d.name)}</h2>
+        ${d.cat === "custom" ? "" : `<button type="button" class="star ${saved.has(id) ? "on" : ""}" data-do="save" aria-pressed="${saved.has(id)}" aria-label="Save ${esc(d.name)}"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></button>`}
+        <button type="button" class="x" data-do="close" aria-label="Close">&times;</button></div>
+      ${where ? `<p class="where">${esc(where)}</p>` : ""}${place && place.hours ? `<p class="where">${esc(place.hours)}</p>` : ""}
+      <p class="big">${esc(d.offer)}</p>${how ? `<p class="how-to">${esc(how)}</p>` : ""}${d.note ? `<p class="note">${esc(d.note)}</p>` : ""}
+      <div class="btns">
+        ${d.where === "none" ? "" : `<a class="btn main" href="${esc(app)}" target="_blank" rel="noopener">Open in Blue Light Card</a>`}
+        ${place ? `<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${place.lat.toFixed(6)},${place.lon.toFixed(6)}" target="_blank" rel="noopener">Directions</a>` : inPerson(d) ? `<button type="button" class="btn" data-do="nearest">Find the nearest</button>` : ""}
+        ${k === "till" || k === "mine" ? `<a class="btn" href="https://www.bluelightcard.co.uk/your-card" target="_blank" rel="noopener">Show my card</a>` : ""}
+        ${place && place.phone ? `<a class="btn" href="tel:${esc(place.phone.split(/[;,]/)[0].replace(/[^\d+]/g, ""))}">Call</a>` : ""}
+      </div>${src ? `<p class="src">${src}</p>` : ""}`;
+    $("card").hidden = false; $("card").scrollTop = 0;
+    if (place && mapReady) map.easeTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), 15), duration: 450 });
+    draw();
+  }
+  function hideDeal() { if (!open) return; open = null; $("card").hidden = true; draw(); }
+  const closeDeal = () => { if (open) { if (history.state && history.state.card) history.back(); else hideDeal(); } };
+
+  /* ---------- Searching ---------- */
+  function limit(list, label, item) {
+    only = { ids: new Set(list.map((d) => d.id)), label, item: Boolean(item) };
+    $("q").value = label; $("q-clear").hidden = false; closeSugg();
+    show("map");
+  }
+  function clearSearch() { only = null; $("q").value = ""; $("q-clear").hidden = true; closeSugg(); draw(); }
+
+  // Nothing on screen: look 25 miles out for just these brands (days out: 200 miles), then show the closest.
+  async function nearest() {
+    if (!only) return;
+    const here = () => allPlaces().filter((p) => only && only.ids.has(p.deal.id)).sort((a, b) => km(from(), a) - km(from(), b));
+    const go = (list) => {
+      if (!list.length) return false;
+      const o = from(), p = list[0];
+      if (!mapReady) { at = { lat: p.lat, lon: p.lon }; draw(); return true; }
+      const both = new maplibregl.LngLatBounds([o.lon, o.lat], [o.lon, o.lat]).extend([p.lon, p.lat]), fit = { padding: 45, maxZoom: 15 };
+      moved = true;
+      if ((map.cameraForBounds(both, fit) || { zoom: 0 }).zoom >= MIN_ZOOM + 0.1) map.fitBounds(both, { ...fit, duration: 600 });
+      else { map.jumpTo({ center: [p.lon, p.lat], zoom: 14 }); showDeal(p.deal, p); } // Too far off to show with where you are.
+      return true;
+    };
+    const v = view();
+    if (here().some((p) => within(p, v))) return draw();
+    const f = finders.filter((x) => only.ids.has(x.deal.id));
+    if (!f.length) return draw();
+    if (asking) asking.abort();
+    const ctl = (asking = new AbortController()), me = ++turn, o = from(), rx = f.map((x) => x.deal.osm).join("|"),
+      trip = f.every((x) => /^Days Out/.test(x.deal.sub)), near = `${trip ? '[~"^(tourism|leisure)$"~"."]' : ""}(around:${trip ? 320000 : 40000},${o.lat.toFixed(4)},${o.lon.toFixed(4)})`;
+    loading = true; failed = false; draw();
+    try { addPlaces(await askServers(`[out:json][timeout:25];(nwr${near}["brand"~"${rx}",i];nwr${near}["name"~"${rx}",i];);out center tags;`, ctl.signal)); }
+    catch (e) { if (e.name === "AbortError") return; failed = true; }
+    if (me !== turn) return;
+    loading = false; started = true;
+    const found = go(here()); draw();
+    if (!found && !failed) { $("sheet-title").textContent = `No ${only.label} within ${trip ? 200 : 25} miles`; }
+  }
+
+  function goTo(lat, lon, label, zoom) {
+    only = null; started = true; moved = true; closeSugg(); show("map");
+    $("q").value = label || ""; $("q-clear").hidden = !label;
+    at = { lat, lon }; base = at; store.set(K.at, at);
+    if (!mapReady) moved = false;
+    if (mapReady) map.jumpTo({ center: [lon, lat], zoom: zoom || 14 });
+    load();
+  }
+
+  async function townsLike(q) {
+    const r = await fetch(`https://api.postcodes.io/places?limit=100&q=${encodeURIComponent(q)}`);
+    if (!r.ok) return [];
+    const size = { City: 0, Town: 1, Village: 2, "Suburban Area": 2 }, n = F.norm(q), o = from();
+    const list = ((await r.json()).result || []).map((x) => ({ name: x.name_1, area: x.county_unitary || x.district_borough || x.region || "", lat: x.latitude, lon: x.longitude, size: x.local_type in size ? size[x.local_type] : 3, same: F.norm(x.name_1) === n }));
+    const local = (x) => x.size < 2 && F.norm(x.name).startsWith(n) && km(o, x) < 30;
+    // Tiny hamlets only count when they are nearby or typed in full.
+    return list.filter((x) => (F.norm(x.name).startsWith(n) || F.norm(x.name).split(" ").includes(n)) && (x.size < 3 || x.same || km(o, x) < 30))
+      .sort((a, b) => local(b) - local(a) || b.same - a.same || Math.min(a.size, 2) - Math.min(b.size, 2) || km(o, a) - km(o, b));
+  }
+  async function goPostcode(p) {
+    const r = await fetch(`https://api.postcodes.io/${p.kind}/${p.code}`);
+    const x = r.ok ? (await r.json()).result : null;
+    if (!x) return false;
+    goTo(x.latitude, x.longitude, x.postcode || x.outcode, p.kind === "outcodes" ? 13 : 14.5);
     return true;
   }
-
-  function getFilteredMapPlaces() {
-    return getAllPlaces().filter(matchesActiveFilters);
+  function pickBrand(d) {
+    if (d.osm) { limit([d], d.name); nearest(); } else { only = null; $("q").value = d.name; $("q-clear").hidden = false; closeSugg(); showDeal(d); }
+  }
+  function pickItem(it) {
+    const list = F.dealsForItem(it, deals);
+    limit(list, it.label, true);
+    nearest();
   }
 
-  function getVisiblePlaces() {
-    const b = state.mapReady ? map.getBounds() : null;
-    return getFilteredMapPlaces().filter((p) => !b || b.contains([p.lon, p.lat]));
-  }
-
-  function getMatchingOnlineBrands() {
-    const filt = FILTERS.find((f) => f.id === state.activeFilter) || FILTERS[0];
-    return state.allBrands.filter((b) => {
-      if (state.activeRecommendation && state.activeRecommendation.keywords) {
-        return state.activeRecommendation.keywords.some((kw) => brandMatchesKeyword(b.name, kw));
-      }
-      if (state.textFilter) {
-        return `${b.name} ${b.offer}`.toLowerCase().includes(state.textFilter.toLowerCase());
-      }
-      if (filt.digitalCat && filt.digitalCat !== "all") {
-        return b.digitalCategory === filt.digitalCat && b.mode === "digital";
-      }
-      return b.mode === "digital";
-    });
-  }
-
-  function updateMapGeoJson() {
-    if (!state.mapReady || !map.getSource("blc-places")) return;
-    const items = getFilteredMapPlaces();
-    map.getSource("blc-places").setData({
-      type: "FeatureCollection",
-      features: items.map((p) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-        properties: {
-          id: p.id,
-          displayName: p.displayName,
-          shortDeal: p.shortDeal || buildShortMapDeal(p.offer, p.redemption),
-          category: p.category,
-          color: (state.categories[p.category] || {}).color || "#1D4ED8",
-        },
-      })),
-    });
-
-    if (map.getSource("selected-highlight")) {
-      const sel = state.selectedPlace;
-      map.getSource("selected-highlight").setData({
-        type: "FeatureCollection",
-        features: sel
-          ? [{ type: "Feature", geometry: { type: "Point", coordinates: [sel.lon, sel.lat] }, properties: {} }]
-          : [],
-      });
-    }
-  }
-
-  function renderCategoryStrip() {
-    el.categoryStrip.innerHTML = FILTERS.map((f) => {
-      const active = state.activeFilter === f.id;
-      return `<button type="button" class="moment-chip ${f.inStoreOnly ? "flash-only" : ""} ${
-        active ? "active" : ""
-      }" data-filter="${esc(f.id)}">${esc(f.label)}</button>`;
-    }).join("");
-
-    el.categoryStrip.querySelectorAll(".moment-chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.activeFilter = btn.dataset.filter;
-        state.activeRecommendation = null;
-        state.textFilter = "";
-        el.searchInput.value = "";
-        el.clearSearchBtn.classList.add("hidden");
-        renderAll();
-      });
-    });
-  }
-
-  function renderCarousel(inView) {
-    const contextLabel = state.activeRecommendation
-      ? state.activeRecommendation.label
-      : state.textFilter
-      ? `"${state.textFilter}"`
-      : (FILTERS.find((f) => f.id === state.activeFilter) || FILTERS[0]).label;
-
-    el.trayTitle.textContent = `${inView.length} deal${inView.length === 1 ? "" : "s"} on screen`;
-    el.exportPinCount.textContent = String(inView.length);
-
-    const onlineCount = getMatchingOnlineBrands().length;
-    el.onlineBridgeText.textContent =
-      state.activeRecommendation
-        ? `See ${onlineCount} recommended stores for ${state.activeRecommendation.label}`
-        : state.activeFilter === "all" && !state.textFilter
-        ? `Browse ${onlineCount} online-only deals`
-        : `Browse ${onlineCount} online deals`;
-
-    if (state.mapReady && map.getZoom() >= MIN_SCAN_ZOOM) {
-      const prefix = contextLabel === "All Deals" ? "Blue Light Card" : contextLabel;
-      setStatus("ok", `${inView.length} ${prefix} deal${inView.length === 1 ? "" : "s"} in view`);
-    }
-
-    if (!inView.length) {
-      el.dealCarousel.innerHTML = `<div class="tile-empty">No nearby stores match <strong>${esc(
-        contextLabel
-      )}</strong> in this map view. Pan/zoom out slightly, or click <strong>${esc(
-        el.onlineBridgeText.textContent
-      )}</strong> for online retailers with a Blue Light discount.</div>`;
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    inView.slice(0, 60).forEach((p) => {
-      const badge = extractSavingBadge(p.offer, p.redemption);
-      const how = window.BlcExporter.REDEMPTION_LABELS[p.redemption] || "";
-      const isSel = state.selectedPlace && state.selectedPlace.id === p.id;
-      const tile = document.createElement("article");
-      tile.className = "deal-tile" + (isSel ? " selected" : "");
-      tile.setAttribute("role", "listitem");
-      tile.innerHTML = `
-        <div class="deal-tile-top">
-          <span class="saving-pill ${badge.cls}">${esc(badge.text)}</span>
-          <span class="tile-dist">${formatMiles(p.distanceKm)}</span>
-        </div>
-        <h3 class="tile-name">${esc(p.displayName)}</h3>
-        <p class="tile-offer">${esc(p.offer)}</p>
-        <div style="font-size:11px;color:var(--ink-soft);margin-top:auto;">${esc(how)}</div>
-      `;
-      tile.addEventListener("click", () => selectPlace(p, true));
-      frag.appendChild(tile);
-    });
-    el.dealCarousel.innerHTML = "";
-    el.dealCarousel.appendChild(frag);
-  }
-
-  function buildFallbackAppUrl(name) {
-    return `https://www.bluelightcard.co.uk/search?q=${encodeURIComponent(name || "Blue Light Card")}`;
-  }
-
-  function selectPlace(p, fly) {
-    state.selectedPlace = p;
-    updateMapGeoJson();
-    if (fly) {
-      map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15.8), duration: 550 });
-    }
-    const cat = state.categories[p.category] || { shortLabel: p.category, color: "#1D4ED8" };
-    const badge = extractSavingBadge(p.offer, p.redemption);
-    const redLabel = window.BlcExporter.REDEMPTION_LABELS[p.redemption] || p.redemption || "";
-    const brandLabel = p.brandName || p.displayName;
-    const appLink = p.appUrl || p.blcUrl || buildFallbackAppUrl(brandLabel);
-    const isDirectCompany = appLink.includes("/company?cid=");
-
-    el.cardSaving.textContent = badge.text;
-    el.cardSaving.className = "saving-pill " + badge.cls;
-    el.cardCat.textContent = cat.shortLabel || cat.label;
-    el.cardCat.style.background = cat.color;
-    el.cardDist.textContent = formatMiles(p.distanceKm);
-    el.cardName.textContent = p.displayName;
-
-    // Channel tags + direct BLC app link badge
-    const chans = Array.isArray(p.channels) && p.channels.length ? p.channels : [redLabel].filter(Boolean);
-    const chipHtml = [
-      `<span class="channel-chip direct">${isDirectCompany ? "Direct BLC App Page" : "BLC App Search Link"}</span>`,
-      ...chans.map((c) => `<span class="channel-chip">${esc(c)}</span>`),
-    ].join("");
-    el.cardChannels.innerHTML = chipHtml;
-
-    // Full deal overview + richer description
-    el.cardOffer.textContent = p.offer;
-    if (p.details && p.details.toLowerCase() !== String(p.offer || "").toLowerCase()) {
-      el.cardDetails.textContent = p.details;
-      el.cardDetails.classList.remove("hidden");
-    } else {
-      el.cardDetails.textContent = "";
-      el.cardDetails.classList.add("hidden");
-    }
-
-    // Step-by-step how to claim
-    const howText =
-      p.howToUse ||
-      (p.redemption === "in-store"
-        ? `Show your physical or digital Blue Light Card at the till before paying. Tap Open ${brandLabel} in BLC App to check current terms.`
-        : `Tap Open ${brandLabel} in BLC App to view live member discount rates, codes, or Shopping Cards.`);
-    el.cardHow.textContent = howText;
-
-    // Branch details (Type, Address, Hours, Phone, Website)
-    const metaRows = [];
-    if (p.subcategory) metaRows.push(`<div class="card-meta-row"><strong>Type:</strong> <span>${esc(p.subcategory)}</span></div>`);
-    if (p.address) metaRows.push(`<div class="card-meta-row"><strong>Address:</strong> <span>${esc(p.address)}</span></div>`);
-    if (p.openingHours) metaRows.push(`<div class="card-meta-row"><strong>Hours:</strong> <span>${esc(p.openingHours)}</span></div>`);
-    if (p.phone) {
-      metaRows.push(
-        `<div class="card-meta-row"><strong>Phone:</strong> <a href="tel:${esc(p.phone.replace(/\s+/g, ""))}">${esc(
-          p.phone
-        )}</a></div>`
-      );
-    }
-    if (p.website && /^https?:\/\//i.test(p.website)) {
-      metaRows.push(
-        `<div class="card-meta-row"><strong>Store site:</strong> <a href="${esc(
-          p.website
-        )}" target="_blank" rel="noopener noreferrer">${esc(p.website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""))}</a></div>`
-      );
-    }
-    el.cardMeta.innerHTML = metaRows.join("");
-    el.cardMeta.classList.toggle("hidden", !metaRows.length);
-
-    // Primary direct app deep link + explanatory hint
-    el.cardBlc.href = appLink;
-    el.cardBlc.textContent = `Open ${brandLabel} in BLC App →`;
-    el.cardAppHint.textContent = isDirectCompany
-      ? `Opens the ${brandLabel} offer page directly inside your logged-in Blue Light Card app`
-      : `Opens ${brandLabel} search directly inside your logged-in Blue Light Card app`;
-
-    // Secondary buttons: Directions, Show My Digital Card in BLC App, and Public Web Info
-    el.cardGmaps.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      `${p.displayName} ${p.lat.toFixed(6)},${p.lon.toFixed(6)}`
-    )}`;
-    el.cardMyCard.href = "https://www.bluelightcard.co.uk/your-card";
-    if (p.publicUrl) {
-      el.cardPublicInfo.href = p.publicUrl;
-      el.cardPublicInfo.classList.remove("hidden");
-    } else {
-      el.cardPublicInfo.classList.add("hidden");
-    }
-
-    el.placeCard.classList.remove("hidden");
-    el.bottomTray.classList.add("hidden");
-  }
-
-  function closePlaceCard() {
-    if (!state.selectedPlace) return;
-    state.selectedPlace = null;
-    updateMapGeoJson();
-    el.placeCard.classList.add("hidden");
-    el.bottomTray.classList.remove("hidden");
-  }
-
-  // Guided Search Helper (on focus when empty) + Live Product Recommendation & Store Finder (while typing)
-  function renderSmartDropdown(raw) {
+  async function search(raw) {
     const q = raw.trim();
-
-    if (!q) {
-      el.smartDropdown.innerHTML =
-        `<div class="search-help-header">
-          <strong>What are you looking to buy or visit?</strong><br />
-          Type an item (e.g. <em>air fryer, running shoes, sofa, perfume</em>) for Blue Light store recommendations, a brand (<em>Nando's, ASOS</em>), or any UK postcode/town.
-        </div>` +
-        `<div class="drop-group-title">Popular things to buy (tap for store recommendations)</div>` +
-        `<div class="help-chip-grid">${SEARCH_HELPER_PRODUCTS.map(
-          (item) => `<button type="button" class="help-chip" data-help-q="${esc(item)}">${esc(item)}</button>`
-        ).join("")}</div>` +
-        `<div class="drop-group-title">Popular Blue Light Card brands</div>` +
-        `<div class="help-chip-grid">${SEARCH_HELPER_BRANDS.map(
-          (brand) => `<button type="button" class="help-chip" data-help-q="${esc(brand)}">${esc(brand)}</button>`
-        ).join("")}</div>`;
-      el.smartDropdown.classList.remove("hidden");
-
-      el.smartDropdown.querySelectorAll(".help-chip").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          el.searchInput.value = btn.dataset.helpQ;
-          el.clearSearchBtn.classList.remove("hidden");
-          runSearchSubmit(btn.dataset.helpQ);
-        });
-      });
-      return;
-    }
-
-    const low = q.toLowerCase();
-    const sections = [];
-
-    // 1. Product-to-Store Recommendations ("Where to buy <product> with a BLC discount")
-    const rec = matchProductRecommendation(low);
-    if (rec) {
-      const recBrands = getRecommendedBrandsFor(rec);
-      const mapPlacesNow = getAllPlaces().filter((p) =>
-        rec.keywords.some((kw) => brandMatchesKeyword(p.brandName, kw) || brandMatchesKeyword(p.displayName, kw))
-      );
-      const previewNames = recBrands.slice(0, 5).map((b) => b.name).join(", ");
-      sections.push(
-        `<div class="drop-group-title">Where to buy &ldquo;${esc(q)}&rdquo; with Blue Light Card</div>` +
-          `<button type="button" class="drop-item" data-action="rec">
-            <span class="drop-item-main">
-              <span class="drop-item-title">${esc(rec.label)} &mdash; ${recBrands.length} stores (${mapPlacesNow.length} nearby on map)</span>
-              <span class="drop-item-sub">Try: ${esc(previewNames || "Blue Light partners")}</span>
-            </span>
-            <span class="drop-tag green">Show all</span>
-          </button>` +
-          recBrands
-            .slice(0, 4)
-            .map((b) => {
-              const nearCount = mapPlacesNow.filter((p) => p.brandId === b.id).length;
-              return `<button type="button" class="drop-item" data-action="brand" data-name="${esc(b.name)}" data-mode="${esc(
-                b.mode
-              )}">
-                <span class="drop-item-main">
-                  <span class="drop-item-title">${esc(b.name)}</span>
-                  <span class="drop-item-sub">${esc(b.offer)}</span>
-                </span>
-                <span class="drop-tag ${nearCount ? "green" : ""}">${nearCount ? `${nearCount} nearby` : "Online"}</span>
-              </button>`;
-            })
-            .join("")
-      );
-    }
-
-    // 2. Direct nearby physical matches in current view
-    const nearbyHits = getAllPlaces()
-      .filter((p) => `${p.displayName} ${p.brandName}`.toLowerCase().includes(low))
-      .slice(0, 3);
-    if (nearbyHits.length) {
-      sections.push(
-        `<div class="drop-group-title">Nearby on Map</div>` +
-          nearbyHits
-            .map(
-              (p) => `<button type="button" class="drop-item" data-action="place" data-id="${esc(p.id)}">
-                <span class="drop-item-main">
-                  <span class="drop-item-title">${esc(p.displayName)}</span>
-                  <span class="drop-item-sub">${esc(p.offer)}</span>
-                </span>
-                <span class="drop-tag green">${formatMiles(p.distanceKm)}</span>
-              </button>`
-            )
-            .join("")
-      );
-    }
-
-    // 3. Direct brand matches across all 629 physical + online BLC brands
-    const brandHits = state.allBrands
-      .filter((b) => b.name.toLowerCase().includes(low))
-      .slice(0, 4);
-    if (brandHits.length) {
-      sections.push(
-        `<div class="drop-group-title">Blue Light Card Brands</div>` +
-          brandHits
-            .map(
-              (b) => `<button type="button" class="drop-item" data-action="brand" data-name="${esc(b.name)}" data-mode="${esc(
-                b.mode
-              )}">
-                <span class="drop-item-main">
-                  <span class="drop-item-title">${esc(b.name)}</span>
-                  <span class="drop-item-sub">${esc(b.offer)}</span>
-                </span>
-                <span class="drop-tag">${b.mode === "digital" ? "Online" : "In-store"}</span>
-              </button>`
-            )
-            .join("")
-      );
-    }
-
-    // 4. Jump to UK town/postcode
-    sections.push(
-      `<div class="drop-group-title">Move Map to UK Location</div>` +
-        `<button type="button" class="drop-item" data-action="location" data-q="${esc(q)}">
-          <span class="drop-item-main">
-            <span class="drop-item-title">Go to &ldquo;${esc(q)}&rdquo; on the map</span>
-            <span class="drop-item-sub">Search UK postcode, town, or street</span>
-          </span>
-          <span class="drop-tag">Move map</span>
-        </button>`
-    );
-
-    el.smartDropdown.innerHTML = sections.join("");
-    el.smartDropdown.classList.remove("hidden");
-
-    el.smartDropdown.querySelectorAll(".drop-item").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const act = btn.dataset.action;
-        hideDropdown();
-        if (act === "rec" && rec) {
-          applyRecommendation(rec);
-        } else if (act === "place") {
-          const place = getAllPlaces().find((x) => x.id === btn.dataset.id);
-          if (place) selectPlace(place, true);
-        } else if (act === "brand") {
-          if (btn.dataset.mode === "digital") {
-            state.digitalSearch = btn.dataset.name;
-            el.digitalSearch.value = btn.dataset.name;
-            openDrawer("digital");
-            renderDigitalDrawer();
-          } else {
-            state.activeFilter = "all";
-            state.activeRecommendation = null;
-            state.textFilter = btn.dataset.name;
-            el.searchInput.value = btn.dataset.name;
-            el.clearSearchBtn.classList.remove("hidden");
-            renderAll();
-          }
-        } else if (act === "location") {
-          await jumpToUkQuery(btn.dataset.q);
-        }
-      });
-    });
-  }
-
-  function hideDropdown() {
-    el.smartDropdown.classList.add("hidden");
-  }
-
-  function applyRecommendation(rec) {
-    if (!rec) return;
-    state.activeFilter = "all";
-    state.activeRecommendation = rec;
-    state.textFilter = "";
-    el.searchInput.value = rec.query || rec.label;
-    el.clearSearchBtn.classList.remove("hidden");
-    renderAll();
-
-    // If no physical stores sell it in the current viewport (e.g. online-heavy product), open recommended online stores!
-    if (!getVisiblePlaces().length) {
-      state.digitalSearch = rec.query || rec.label;
-      state.digitalMode = "all";
-      state.digitalCategory = "all";
-      el.digitalSearch.value = state.digitalSearch;
-      openDrawer("digital");
-      renderDigitalDrawer();
-    }
-  }
-
-  async function jumpToUkQuery(q) {
-    setStatus("loading", `Moving map to "${q}"...`);
-    const loc = await resolveUkPlace(q);
-    if (loc) {
-      state.activeRecommendation = null;
-      state.textFilter = "";
-      el.searchInput.value = loc.label;
-      el.clearSearchBtn.classList.remove("hidden");
-      map.flyTo({ center: [loc.lon, loc.lat], zoom: 14.3, duration: 750 });
-      return true;
-    }
-    setStatus("warn", `Couldn't find UK place "${q}"`);
-    return false;
-  }
-
-  async function runSearchSubmit(raw) {
-    hideDropdown();
-    const q = raw.trim();
-    if (!q) {
-      state.activeRecommendation = null;
-      state.textFilter = "";
-      el.clearSearchBtn.classList.add("hidden");
-      renderAll();
-      return;
-    }
-    el.searchInput.blur();
-    el.clearSearchBtn.classList.remove("hidden");
-
-    // 1. Check product / what-to-buy recommendations first!
-    const rec = matchProductRecommendation(q);
-    if (rec) {
-      applyRecommendation(rec);
-      return;
-    }
-
-    // 2. Online-only exact brand name
-    const exactBrand = state.allBrands.find((b) => b.name.toLowerCase() === q.toLowerCase());
-    if (exactBrand && exactBrand.mode === "digital") {
-      state.digitalSearch = q;
-      el.digitalSearch.value = q;
-      openDrawer("digital");
-      renderDigitalDrawer();
-      return;
-    }
-
-    // 3. UK postcode or known city
-    const isPostcodeLike = /^[a-z]{1,2}\d/i.test(q) || Boolean(UK_CITY_PRESETS[q.toLowerCase()]);
-    if (isPostcodeLike) {
-      await jumpToUkQuery(q);
-      return;
-    }
-
-    // 4. Filter visible map stores, or fall back to UK location / Online brand directory
-    state.activeFilter = "all";
-    state.activeRecommendation = null;
-    state.textFilter = q;
-    renderAll();
-    if (!getVisiblePlaces().length) {
-      const moved = await jumpToUkQuery(q);
-      if (!moved) {
-        state.textFilter = "";
-        state.digitalSearch = q;
-        el.digitalSearch.value = q;
-        openDrawer("digital");
-        renderDigitalDrawer();
-      }
-    }
-  }
-
-  function renderDigitalDrawer() {
-    const nearbyCounts = new Map();
-    for (const p of getVisiblePlaces()) {
-      nearbyCounts.set(p.brandId, (nearbyCounts.get(p.brandId) || 0) + 1);
-    }
-
-    const catEntries = [["all", { label: "All Categories" }], ...Object.entries(state.digitalCategories)];
-    el.digitalCats.innerHTML = catEntries
-      .map(
-        ([k, m]) =>
-          `<button type="button" class="seg-btn ${state.digitalCategory === k ? "active" : ""}" data-dc="${esc(
-            k
-          )}">${esc(m.label)}</button>`
-      )
-      .join("");
-    el.digitalCats.querySelectorAll(".seg-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        state.digitalCategory = b.dataset.dc;
-        renderDigitalDrawer();
-      });
-    });
-
-    const q = state.digitalSearch.trim().toLowerCase();
-    const rec = q ? matchProductRecommendation(q) : null;
-    const filtered = state.allBrands.filter((b) => {
-      if (state.digitalMode === "digital" && b.mode !== "digital") return false;
-      if (state.digitalMode === "physical" && b.mode === "digital") return false;
-      if (state.digitalMode === "favs" && !state.favBrandIds.has(b.id)) return false;
-      if (state.digitalCategory !== "all" && b.digitalCategory !== state.digitalCategory) return false;
-      if (q) {
-        const hay = `${b.name} ${b.offer}`.toLowerCase();
-        const direct = hay.includes(q);
-        const syn = rec && rec.keywords && rec.keywords.some((kw) => brandMatchesKeyword(b.name, kw));
-        if (!direct && !syn) return false;
-      }
-      return true;
-    });
-
-    filtered.sort((a, b) => {
-      const fa = state.favBrandIds.has(a.id) ? 0 : 1;
-      const fb = state.favBrandIds.has(b.id) ? 0 : 1;
-      if (fa !== fb) return fa - fb;
-      if (rec && rec.keywords) {
-        const ia = rec.keywords.findIndex((kw) => brandMatchesKeyword(a.name, kw));
-        const ib = rec.keywords.findIndex((kw) => brandMatchesKeyword(b.name, kw));
-        const ra = ia === -1 ? 999 : ia;
-        const rb = ib === -1 ? 999 : ib;
-        if (ra !== rb) return ra - rb;
-      }
-      const na = nearbyCounts.get(a.id) || 0;
-      const nb = nearbyCounts.get(b.id) || 0;
-      if (na !== nb) return nb - na;
-      return a.name.localeCompare(b.name);
-    });
-
-    el.dtabDigitalCount.textContent = String(filtered.length);
-
-    if (!filtered.length) {
-      el.digitalList.innerHTML = `<div class="empty-box">No matching Blue Light Card brands found for &ldquo;${esc(
-        state.digitalSearch
-      )}&rdquo;.</div>`;
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    if (rec) {
-      const banner = document.createElement("div");
-      banner.style.cssText =
-        "padding:10px 12px;border-radius:11px;background:var(--blue-soft);color:var(--navy);font-size:12.5px;font-weight:600;line-height:1.4;";
-      banner.textContent = `Recommended Blue Light Card stores for "${state.digitalSearch}" (${rec.label}):`;
-      frag.appendChild(banner);
-    }
-
-    filtered.slice(0, 200).forEach((b) => {
-      const near = nearbyCounts.get(b.id) || 0;
-      const isFav = state.favBrandIds.has(b.id);
-      const appLink = b.appUrl || b.blcUrl || buildFallbackAppUrl(b.name);
-      const isDirect = appLink.includes("/company?cid=");
-      const chans = Array.isArray(b.channels) && b.channels.length ? b.channels : [];
-      const chipRow = [
-        `<span class="channel-chip direct">${isDirect ? "Direct BLC App Page" : "BLC App Search"}</span>`,
-        ...chans.map((c) => `<span class="channel-chip">${esc(c)}</span>`),
-      ].join("");
-      const showDetails = b.details && b.details.toLowerCase() !== String(b.offer || "").toLowerCase();
-      const card = document.createElement("article");
-      card.className = "list-card";
-      card.innerHTML = `
-        <div class="list-card-top">
-          <div class="list-card-name">${esc(b.name)}</div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span class="mini-pill ${b.mode === "digital" ? "online" : ""}">${
-        b.mode === "digital" ? "Online" : near ? `${near} nearby` : "In-store"
-      }</span>
-            <button type="button" class="fav-star ${isFav ? "on" : ""}" aria-label="Save favourite">&#9733;</button>
-          </div>
-        </div>
-        <div class="channel-row" style="margin:6px 0 4px;">${chipRow}</div>
-        <p class="list-card-offer" style="font-weight:600;color:var(--navy);">${esc(b.offer)}</p>
-        ${showDetails ? `<p class="list-card-details">${esc(b.details)}</p>` : ""}
-        ${b.howToUse ? `<div class="list-card-how"><strong>How to claim:</strong> ${esc(b.howToUse)}</div>` : ""}
-        <div class="list-card-actions">
-          <a class="action-btn primary" style="padding:7px 11px;font-size:12px;" href="${esc(
-            appLink
-          )}" target="_blank" rel="noopener noreferrer">Open ${esc(b.name)} in BLC App &rarr;</a>
-          ${
-            near
-              ? `<button type="button" class="action-btn secondary show-map-btn" style="padding:7px 11px;font-size:12px;">Show on map</button>`
-              : ""
-          }
-          ${
-            b.publicUrl
-              ? `<a class="mini-btn-secondary" href="${esc(
-                  b.publicUrl
-                )}" target="_blank" rel="noopener noreferrer">Web Info</a>`
-              : ""
-          }
-        </div>
-      `;
-
-      card.querySelector(".fav-star").addEventListener("click", () => {
-        if (state.favBrandIds.has(b.id)) state.favBrandIds.delete(b.id);
-        else state.favBrandIds.add(b.id);
-        saveStorage(FAV_BRANDS_KEY, [...state.favBrandIds]);
-        renderDigitalDrawer();
-      });
-
-      const showBtn = card.querySelector(".show-map-btn");
-      if (showBtn) {
-        showBtn.addEventListener("click", () => {
-          state.activeFilter = "all";
-          state.activeRecommendation = null;
-          state.textFilter = b.name;
-          el.searchInput.value = b.name;
-          el.clearSearchBtn.classList.remove("hidden");
-          closeDrawer();
-          renderAll();
-        });
-      }
-      frag.appendChild(card);
-    });
-    el.digitalList.innerHTML = "";
-    el.digitalList.appendChild(frag);
-  }
-
-  function renderSavedLocals() {
-    if (!state.customPins.length) {
-      el.savedLocalList.innerHTML = "";
-      return;
-    }
-    el.savedLocalList.innerHTML = state.customPins
-      .map(
-        (p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:#fff;border:1px solid var(--border);border-radius:8px;font-size:12.5px;">
-          <div><strong>${esc(p.name)}</strong><div style="color:var(--ink-soft);font-size:11.5px;">${esc(
-          p.offer
-        )}</div></div>
-          <button type="button" data-rm="${esc(
-            p.id
-          )}" class="rm-local" style="border:none;background:none;color:#b91c1c;font-weight:600;cursor:pointer;">Remove</button>
-        </div>`
-      )
-      .join("");
-    el.savedLocalList.querySelectorAll(".rm-local").forEach((b) => {
-      b.addEventListener("click", () => {
-        state.customPins = state.customPins.filter((x) => x.id !== b.dataset.rm);
-        saveStorage(CUSTOM_PINS_KEY, state.customPins);
-        renderAll();
-      });
-    });
-  }
-
-  function renderAll() {
-    const inView = getVisiblePlaces();
-    renderCategoryStrip();
-    updateMapGeoJson();
-    renderCarousel(inView);
-    renderDigitalDrawer();
-    renderSavedLocals();
-  }
-
-  function setDrawerTab(tab) {
-    el.dtabs.forEach((b) => b.classList.toggle("active", b.dataset.dtab === tab));
-    el.dpanels.forEach((p) => p.classList.toggle("active", p.id === `dpanel-${tab}`));
-  }
-
-  function openDrawer(tab) {
-    closePlaceCard();
-    setDrawerTab(tab);
-    el.drawerBackdrop.classList.remove("hidden");
-    el.drawer.classList.remove("hidden");
-  }
-
-  function closeDrawer() {
-    el.drawerBackdrop.classList.add("hidden");
-    el.drawer.classList.add("hidden");
-  }
-
-  function setPickMode(on) {
-    state.pickMode = on;
-    el.pickBanner.classList.toggle("hidden", !on);
-    if (on) closeDrawer();
-    if (map) map.getCanvas().style.cursor = on ? "crosshair" : "";
-  }
-
-  function doExport(fmt) {
-    const items = getVisiblePlaces();
-    if (!items.length) {
-      setStatus("warn", "No deals in current map view to export");
-      return;
-    }
-    const title = "Blue Light Card UK Deals";
-    if (fmt === "kml") {
-      window.BlcExporter.triggerDownload(
-        window.BlcExporter.buildKml(items, state.categories, { title }),
-        "bluelight-deals-map.kml",
-        "application/vnd.google-earth.kml+xml;charset=utf-8"
-      );
-    } else if (fmt === "geojson") {
-      window.BlcExporter.triggerDownload(
-        window.BlcExporter.buildGeoJson(items, state.categories, { title }),
-        "bluelight-deals-map.geojson",
-        "application/geo+json;charset=utf-8"
-      );
-    } else {
-      window.BlcExporter.triggerDownload(
-        window.BlcExporter.buildCsv(items, state.categories),
-        "bluelight-deals-map.csv",
-        "text/csv;charset=utf-8"
-      );
-    }
-    setStatus("ok", `Exported ${items.length} deals (${fmt.toUpperCase()})`);
-  }
-
-  function bindEvents() {
-    // Open Guided Search Helper immediately when tapping/focusing the search box!
-    el.searchInput.addEventListener("focus", () => {
-      renderSmartDropdown(el.searchInput.value);
-    });
-
-    el.searchInput.addEventListener("input", () => {
-      const v = el.searchInput.value;
-      el.clearSearchBtn.classList.toggle("hidden", !v.trim());
-      renderSmartDropdown(v);
-    });
-
-    el.searchInput.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        hideDropdown();
-        el.searchInput.blur();
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        hideDropdown();
-        runSearchSubmit(el.searchInput.value);
-      }
-    });
-
-    // Close dropdown when clicking outside search-wrap
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".search-wrap")) hideDropdown();
-    });
-
-    el.searchForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      hideDropdown();
-      runSearchSubmit(el.searchInput.value);
-    });
-
-    el.clearSearchBtn.addEventListener("click", () => {
-      el.searchInput.value = "";
-      state.activeRecommendation = null;
-      state.textFilter = "";
-      el.clearSearchBtn.classList.add("hidden");
-      hideDropdown();
-      renderAll();
-    });
-
-    el.trayToggleBtn.addEventListener("click", () => {
-      state.trayCollapsed = !state.trayCollapsed;
-      el.dealCarousel.classList.toggle("collapsed", state.trayCollapsed);
-      el.rightFabs.classList.toggle("tray-collapsed", state.trayCollapsed);
-      el.trayChevron.innerHTML = state.trayCollapsed ? "&#9652;" : "&#9662;";
-    });
-
-    el.onlineBridgeBtn.addEventListener("click", () => {
-      const filt = FILTERS.find((f) => f.id === state.activeFilter) || FILTERS[0];
-      if (state.activeRecommendation) {
-        state.digitalMode = "all";
-        state.digitalCategory = "all";
-        state.digitalSearch = state.activeRecommendation.query || state.activeRecommendation.label;
-      } else {
-        state.digitalMode = "digital";
-        state.digitalCategory = filt.digitalCat || "all";
-        state.digitalSearch = state.textFilter || "";
-      }
-      el.digitalSearch.value = state.digitalSearch;
-      el.digitalModes.querySelectorAll(".seg-btn").forEach((x) => {
-        x.classList.toggle("active", x.dataset.mode === state.digitalMode);
-      });
-      openDrawer("digital");
-      renderDigitalDrawer();
-    });
-
-    el.quickKmlBtn.addEventListener("click", () => doExport("kml"));
-    el.locateBtn.addEventListener("click", locateMeNow);
-    el.toolsBtn.addEventListener("click", () => openDrawer("tools"));
-    el.cardClose.addEventListener("click", closePlaceCard);
-
-    el.drawerClose.addEventListener("click", closeDrawer);
-    el.drawerBackdrop.addEventListener("click", closeDrawer);
-    el.dtabs.forEach((b) => b.addEventListener("click", () => setDrawerTab(b.dataset.dtab)));
-
-    el.digitalSearch.addEventListener("input", () => {
-      state.digitalSearch = el.digitalSearch.value;
-      renderDigitalDrawer();
-    });
-    el.digitalModes.querySelectorAll(".seg-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        state.digitalMode = b.dataset.mode;
-        el.digitalModes.querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-        renderDigitalDrawer();
-      });
-    });
-
-    el.btnKml.addEventListener("click", () => doExport("kml"));
-    el.btnGeojson.addEventListener("click", () => doExport("geojson"));
-    el.btnCsv.addEventListener("click", () => doExport("csv"));
-
-    el.btnPickMap.addEventListener("click", () => setPickMode(true));
-    el.cancelPickBtn.addEventListener("click", () => setPickMode(false));
-
-    el.singlePinForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const lat = Number(el.spLat.value);
-      const lon = Number(el.spLon.value);
-      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-      state.customPins.unshift({
-        id: "custom-" + Date.now(),
-        name: el.spName.value.trim(),
-        offer: el.spOffer.value.trim(),
-        lat,
-        lon,
-        address: "",
-      });
-      saveStorage(CUSTOM_PINS_KEY, state.customPins);
-      el.singlePinForm.reset();
-      el.singlePinForm.classList.add("hidden");
-      renderAll();
-      closeDrawer();
-      setStatus("ok", "Saved local Blue Light Card deal");
-    });
-
-    el.bulkForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const lines = el.bulkInput.value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      if (!lines.length) return;
-      el.bulkBtn.disabled = true;
-      let added = 0;
-      for (const line of lines) {
-        const parts = line.split(/\s*[|,]\s*/);
-        const name = parts[0] || "";
-        const pc = parts[1] || "";
-        const offer = parts.slice(2).join(", ") || "Local Blue Light Card offer";
-        if (!name || !pc) continue;
-        const loc = await resolveUkPlace(pc);
-        if (loc) {
-          state.customPins.unshift({ id: "custom-" + Date.now() + "-" + added, name, offer, lat: loc.lat, lon: loc.lon, address: loc.label });
-          added++;
-        }
-      }
-      saveStorage(CUSTOM_PINS_KEY, state.customPins);
-      el.bulkInput.value = "";
-      el.bulkBtn.disabled = false;
-      renderAll();
-      setStatus("ok", `Added ${added} local Blue Light Card deal${added === 1 ? "" : "s"}`);
-    });
-
-    el.extraBrandForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = el.ebName.value.trim();
-      const offer = el.ebOffer.value.trim();
-      if (!name) return;
-      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "");
-      const nb = {
-        id: "extra-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-        name,
-        category: "retail",
-        subcategory: "Added Chain",
-        redemption: "in-store",
-        offer: offer || "Blue Light Card member offer",
-        osmRegex: `^${escaped}`,
-        appUrl: buildFallbackAppUrl(name),
-        blcUrl: buildFallbackAppUrl(name),
-      };
-      const saved = loadStorage(EXTRA_BRANDS_KEY, []).filter((x) => x.id !== nb.id);
-      saved.push(nb);
-      saveStorage(EXTRA_BRANDS_KEY, saved);
-      if (!state.brands.some((x) => x.id === nb.id)) {
-        state.brands.push(nb);
-        state.compiledBrands.push({ ...nb, regex: new RegExp(nb.osmRegex, "i") });
-      }
-      el.extraBrandForm.reset();
-      state.fetchedBounds = null;
-      closeDrawer();
-      maybeScanViewport(true);
-    });
-  }
-
-  async function boot() {
-    state.customPins = loadStorage(CUSTOM_PINS_KEY, []);
-    bindEvents();
+    if (!q) return clearSearch();
+    $("q").blur(); $("q-clear").hidden = false;
+    const say = (t) => { $("sugg").innerHTML = `<div class="say">${t}</div>`; $("sugg").hidden = false; };
     try {
-      await loadCatalogs();
-      initMap();
-    } catch (err) {
-      setStatus("error", err.message);
-    }
+      const pc = F.postcode(q);
+      if (pc && !F.exactBrand(q, deals)) return (await goPostcode(pc)) || say(`There’s no postcode ${esc(q.toUpperCase())}.`);
+      const brand = F.exactBrand(q, deals);
+      if (brand) return pickBrand(brand);
+      const item = F.itemFor(q);
+      if (item && item.whole) return pickItem(item);
+      const city = CITIES[F.norm(q)];
+      if (city) return goTo(city[0], city[1], city[2]);
+      const towns = await townsLike(q), like = F.brandsLike(q, deals), t = towns[0];
+      // A far-off village doesn't beat a shop: Costa is in Orkney, Nuffield in Oxfordshire.
+      const shop = like.some((d) => F.norm(d.name).split(" ")[0] === F.norm(q));
+      if (t && (km(from(), t) < 30 || (t.same && (t.size < 2 || !shop)))) return goTo(t.lat, t.lon, t.name);
+      if (like.length === 1) return pickBrand(like[0]);
+      if (like.length) return limit(like.filter((d) => d.where !== "none"), q), nearest();
+      if (item) return pickItem(item);
+      if (towns[0]) return goTo(towns[0].lat, towns[0].lon, towns[0].name);
+      say(`<p><b>Nothing found for “${esc(q)}”.</b></p><p>If it’s a shop, it isn’t on Blue Light Card’s public list.</p><a class="btn" href="https://www.bluelightcard.co.uk/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener">Search the Blue Light Card app</a>`);
+    } catch { say("Couldn’t search just now. Check your connection and try again."); }
   }
 
-  boot();
+  let typed = 0, wait;
+  function suggest() {
+    const q = $("q").value.trim(), box = $("sugg"), me = ++typed;
+    clearTimeout(wait);
+    if (!q) {
+      box.innerHTML = `<h3>Try one of these</h3><div class="pills">${["Coffee", "Pub food", "Pizza", "Groceries", "Cinema", "Tyres", "Running shoes", "Perfume"].map((x) => `<button type="button" class="chip" data-say="${x}">${x}</button>`).join("")}</div>`;
+      box.hidden = false; return;
+    }
+    const brands = F.brandsLike(q, deals).slice(0, 5), items = F.itemsLike(q).slice(0, 2);
+    const html = (towns) =>
+      (brands.length ? `<h3>Brands</h3>${brands.map(brandRow).join("")}` : "") +
+      (items.length ? `<h3>Things to buy</h3>${items.map((i) => `<button type="button" class="row" data-item="${esc(i.label)}"><span class="mid"><b>${esc(i.label)}</b></span></button>`).join("")}` : "") +
+      (towns.length ? `<h3>Places</h3>${towns.map((t) => `<button type="button" class="row" data-lat="${t.lat}" data-lon="${t.lon}" data-name="${esc(t.name)}"><span class="mid"><b>${esc(t.name)}</b><span class="how">${esc(t.area)}</span></span></button>`).join("")}` : "");
+    const put = (towns) => { const h = html(towns); box.innerHTML = h || `<div class="say">Press search to look for “${esc(q)}”.</div>`; box.hidden = false; };
+    put([]);
+    if (q.length > 2 && !/\d/.test(q)) wait = setTimeout(async () => { try { const t = await townsLike(q); if (me === typed && t.length && document.activeElement === $("q")) put(t.slice(0, 4)); } catch {} }, 300);
+  }
+  const closeSugg = () => { typed++; clearTimeout(wait); $("sugg").hidden = true; };
+
+  /* ---------- Pages ---------- */
+  function brandList() {
+    const s = brandPage, item = s.q ? F.itemFor(s.q) : null;
+    let list = s.q ? (item && item.whole ? F.dealsForItem(item, deals) : F.brandsLike(s.q, deals)) : deals;
+    if (!s.q) list = list.filter((d) => d.where !== "none");
+    if (s.where === "shops") list = list.filter(inPerson);
+    if (s.where === "online") list = list.filter((d) => d.where === "online");
+    if (s.kind) list = list.filter((d) => d.kind === s.kind);
+    const n = list.length;
+    return `<p class="say">${n ? `${n} ${n === 1 ? "brand" : "brands"}` : "No brand like that on Blue Light Card’s public list."}</p>${list.map(brandRow).join("")}`;
+  }
+  const PAGES = {
+    brands: () => `<h1>All brands</h1><div class="tools">
+      <input id="b-q" class="field" type="search" placeholder="Brand or item" aria-label="Search all brands" value="${esc(brandPage.q)}" />
+      <div class="seg">${[["all", "All"], ["shops", "In shops"], ["online", "Online"]].map(([k, l]) => `<button type="button" class="chip ${brandPage.where === k ? "on" : ""}" data-where="${k}">${l}</button>`).join("")}</div>
+      <select id="b-kind" class="field" aria-label="Type of brand"><option value="">Every type</option>${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${brandPage.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div id="b-list">${brandList()}</div>`,
+    saved: () => {
+      const list = deals.filter((d) => saved.has(d.id));
+      return `<h1>Saved</h1>${list.length ? list.map(brandRow).join("") : `<p class="say">Tap the star on any deal to keep it here.</p>`}
+        ${mine.length ? `<div class="block"><h2>Places you added</h2>${mine.map((p) => `<div class="own"><span><b>${esc(p.name)}</b><br>${esc(p.offer)}</span><button type="button" data-remove="${esc(p.id)}">Remove</button></div>`).join("")}</div>` : ""}`;
+    },
+    more: () => {
+      const n = shownNow().length;
+      return `<h1>More</h1>
+      <div class="block"><a class="btn main" href="https://www.bluelightcard.co.uk/your-card" target="_blank" rel="noopener">Show my card</a></div>
+      <div class="block"><h2>Local cafes and shops</h2><p>Small local offers are only in the Blue Light Card app. When you find a good one, add it here so it’s on your map.</p>
+        <form id="add"><input class="field" name="name" placeholder="Name of the place" aria-label="Name of the place" required /><input class="field" name="offer" placeholder="Discount, such as 15% off" aria-label="Discount" required />
+        <input class="field" name="pc" placeholder="Postcode" aria-label="Postcode" ${picked ? `value="Tapped on the map" readonly` : ""} /><button type="submit" class="btn main">Add to my map</button><button type="button" class="btn" data-do="pick">Choose on the map instead</button><p id="add-say" role="status"></p></form>
+        <details><summary>Add several at once</summary><form id="bulk"><p>One on each line: name | postcode | discount</p><textarea class="field" name="lines" rows="4" aria-label="Places, one on each line"></textarea><button type="submit" class="btn">Add them</button><p id="bulk-say" role="status"></p></form></details></div>
+      <div class="block"><h2>Add a missing chain</h2><p>Every branch near you will show on the map.</p><form id="chain"><input class="field" name="name" placeholder="Name of the chain" aria-label="Name of the chain" required /><input class="field" name="offer" placeholder="Discount" aria-label="Discount" required /><button type="submit" class="btn">Add chain</button></form></div>
+      <div class="block"><h2>Copy to Google Maps</h2><p>${n ? `Saves the ${n} ${n === 1 ? "place" : "places"} now on the map as a file. Open <a href="https://www.google.com/mymaps" target="_blank" rel="noopener">Google My Maps</a> and import it.` : "Go to a place with deals on the map first."}</p>
+        <div class="btns"><button type="button" class="btn" data-save="kml" ${n ? "" : "disabled"}>Google Maps file</button><button type="button" class="btn" data-save="csv" ${n ? "" : "disabled"}>Spreadsheet</button><button type="button" class="btn" data-save="geojson" ${n ? "" : "disabled"}>GeoJSON</button></div></div>
+      <div class="block"><h2>About the deals</h2><p>Read from Blue Light Card’s public pages on ${day(checked)}. A hollow pin means the deal isn’t confirmed, so check the app before you go.</p>
+        <p>Shop locations come from OpenStreetMap, so a new or closed shop may be wrong.</p><p>This map isn’t made by or connected with Blue Light Card.</p></div>`;
+    },
+  };
+  function shownNow() { if (!closeEnough() || !started) return []; const v = view(); return allPlaces().filter((p) => wanted(p) && within(p, v)); }
+
+  function show(name) {
+    tab = name;
+    if (open) { open = null; $("card").hidden = true; if (history.state && history.state.card) history.replaceState(null, ""); }
+    document.querySelectorAll("#tabs button").forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); });
+    $("page").hidden = name === "map";
+    if (name !== "map") { $("page").innerHTML = PAGES[name](); $("page").scrollTop = 0; }
+    draw();
+  }
+  function setFull(on) { $("sheet").classList.toggle("full", on); $("sheet-head").setAttribute("aria-expanded", on); }
+
+  function addMine(name, offer, lat, lon, address) {
+    mine.unshift({ id: `custom-${Date.now()}-${mine.length}`, name, offer, lat, lon, address });
+    store.set(K.pins, mine);
+  }
+  async function findPostcode(pc) {
+    const p = F.postcode(pc || "");
+    if (!p) return null;
+    const r = await fetch(`https://api.postcodes.io/${p.kind}/${p.code}`), x = r.ok ? (await r.json()).result : null;
+    return x && { lat: x.latitude, lon: x.longitude, label: x.postcode || x.outcode };
+  }
+  function pick(on) { picking = on; $("pick").hidden = !on; document.body.classList.toggle("picking", on); if (on) show("map"); }
+
+  function save(kind) {
+    const X = window.BlcExporter, cats = Object.fromEntries(Object.entries(CATS).map(([k, [label, color, pin]]) => [k, { label, shortLabel: label, color, kmlIcon: `https://maps.google.com/mapfiles/kml/paddle/${pin}-circle.png` }]));
+    const list = shownNow().map((p) => ({ name: p.name, displayName: p.name, brandName: p.deal.name, category: p.deal.cat, subcategory: p.deal.sub, offer: p.deal.offer, details: p.deal.note || "", redemption: HOW[kindOf(p.deal)][0], howToUse: HOW[kindOf(p.deal)][1],
+      address: p.addr, openingHours: p.hours || "", lat: p.lat, lon: p.lon, blcUrl: p.deal.app, appUrl: p.deal.app, publicUrl: p.deal.page || "", distanceKm: km(from(), p) }));
+    const title = "Blue Light Card deals";
+    if (kind === "kml") X.triggerDownload(X.buildKml(list, cats, { title }), "blue-light-deals.kml", "application/vnd.google-earth.kml+xml;charset=utf-8");
+    else if (kind === "csv") X.triggerDownload(X.buildCsv(list, cats), "blue-light-deals.csv", "text/csv;charset=utf-8");
+    else X.triggerDownload(X.buildGeoJson(list, cats, { title }), "blue-light-deals.geojson", "application/geo+json;charset=utf-8");
+  }
+
+  /* ---------- Where you are ---------- */
+  function setGps(pos) {
+    gps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    if (mapReady) {
+      if (!meDot) { const e = document.createElement("div"); e.className = "me"; meDot = new maplibregl.Marker({ element: e }).setLngLat([gps.lon, gps.lat]).addTo(map); }
+      meDot.setLngLat([gps.lon, gps.lat]);
+    }
+  }
+  function locate(asked) {
+    if (!navigator.geolocation) return noGps(asked);
+    if (asked && !started) $("sheet-title").textContent = "Finding where you are";
+    navigator.geolocation.getCurrentPosition((pos) => {
+      setGps(pos);
+      if (!watching) { watching = true; navigator.geolocation.watchPosition(setGps, () => {}, { enableHighAccuracy: true, maximumAge: 15000 }); }
+      if (!asked && moved) return draw();
+      started = true; at = { ...gps }; store.set(K.at, at);
+      if (mapReady) map.jumpTo({ center: [gps.lon, gps.lat], zoom: Math.max(map.getZoom(), 14) });
+      load();
+    }, () => noGps(asked), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
+  function noGps(asked) {
+    draw();
+    if (asked) { $("sugg").innerHTML = `<div class="say">Your phone didn’t share your location. Allow it in the browser’s site settings, or search for a town or postcode.</div>`; $("sugg").hidden = false; }
+  }
+
+  function startMap() {
+    try {
+      map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/bright", center: [at.lon, at.lat], zoom: started ? 14 : 5.5, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+    } catch { map = null; }
+    if (!map) { document.body.classList.add("nomap"); if (started) load(); return; }
+    map.touchZoomRotate.disableRotation();
+    if (innerWidth < 820) map.setPadding({ top: 100, bottom: 252, left: 0, right: 0 });
+    map.on("dragstart", () => (moved = true));
+    map.on("zoomstart", (e) => { if (e.originalEvent) moved = true; });
+    map.on("load", () => {
+      const none = { type: "FeatureCollection", features: [] }, single = ["!", ["has", "point_count"]];
+      map.addSource("deals", { type: "geojson", data: none, cluster: true, clusterMaxZoom: 13, clusterRadius: 40 });
+      map.addSource("chosen", { type: "geojson", data: none });
+      map.addLayer({ id: "ring", type: "circle", source: "chosen", paint: { "circle-radius": 19, "circle-color": "#1d4ed8", "circle-opacity": 0.22, "circle-stroke-width": 2.5, "circle-stroke-color": "#0b2545" } });
+      map.addLayer({ id: "groups", type: "circle", source: "deals", filter: ["has", "point_count"], paint: { "circle-color": "#0b2545", "circle-radius": ["step", ["get", "point_count"], 18, 15, 22, 50, 27], "circle-stroke-width": 2.5, "circle-stroke-color": "#fff" } });
+      map.addLayer({ id: "group-n", type: "symbol", source: "deals", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 13 }, paint: { "text-color": "#fff" } });
+      map.addLayer({ id: "pins", type: "circle", source: "deals", filter: single, paint: { "circle-color": ["case", ["==", ["get", "weak"], 1], "#ffffff", ["get", "color"]], "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 8, 16, 11],
+        "circle-stroke-width": 3, "circle-stroke-color": ["case", ["==", ["get", "weak"], 1], ["get", "color"], "#ffffff"] } });
+      map.addLayer({ id: "names", type: "symbol", source: "deals", minzoom: 13.5, filter: single, layout: { "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "offer"], { "font-scale": 0.92, "text-color": "#047857" }], "text-font": ["Noto Sans Bold"], "text-size": 12.5,
+        "text-max-width": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true }, paint: { "text-color": "#0b2545", "text-halo-color": "#fff", "text-halo-width": 2 } });
+      map.on("click", (e) => {
+        closeSugg();
+        if (picking) { picked = { lat: e.lngLat.lat, lon: e.lngLat.lng }; pick(false); show("more"); $("add").scrollIntoView(); return; }
+        const r = 12, near = map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: ["groups", "pins", "names"] });
+        if (!near.length) return closeDeal();
+        const f = near.find((x) => x.layer.id === "pins") || near[0];
+        if (f.layer.id === "groups") return map.getSource("deals").getClusterExpansionZoom(f.properties.cluster_id).then((z) => { moved = true; map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(z + 0.5, 17) }); });
+        const p = allPlaces().find((x) => x.id === f.properties.id);
+        if (p) showDeal(p.deal, p);
+      });
+      map.on("moveend", () => { const c = map.getCenter(); at = { lat: c.lat, lon: c.lng }; if (started || moved) { started = started || closeEnough(); if (closeEnough()) store.set(K.at, at); } clearTimeout(wait2); wait2 = setTimeout(() => load(), 350); });
+      mapReady = true;
+      if (gps) setGps({ coords: { latitude: gps.lat, longitude: gps.lon } });
+      // Your location, or a search, can arrive before the map is ready.
+      if (started && !moved && (map.getZoom() < MIN_ZOOM || km({ lat: map.getCenter().lat, lon: map.getCenter().lng }, at) > 0.05)) map.jumpTo({ center: [at.lon, at.lat], zoom: 14 });
+      load();
+    });
+  }
+  let wait2;
+
+  /* ---------- Taps ---------- */
+  const DO = {
+    locate: () => locate(true), retry: () => (only && !boxes.length ? nearest() : load(true)), further: nearest,
+    closer: () => map && map.easeTo({ zoom: 13.5 }),
+    net: () => { brandPage.q = $("q").value; brandPage.where = "online"; brandPage.kind = ""; const ids = only.ids, label = only.label; show("brands"); $("b-q").value = brandPage.q = label; $("b-list").innerHTML = deals.filter((d) => ids.has(d.id) && d.where === "online").map(brandRow).join(""); },
+    close: closeDeal,
+    nearest: () => { const d = open.deal; hideDeal(); history.replaceState(null, ""); limit([d], d.name); nearest(); },
+    save: () => { const id = open.deal.id; saved.has(id) ? saved.delete(id) : saved.add(id); store.set(K.saved, [...saved]); const s = $("card").querySelector(".star"); s.classList.toggle("on", saved.has(id)); s.setAttribute("aria-pressed", saved.has(id)); if (tab === "saved") $("page").innerHTML = PAGES.saved(); },
+    pick: () => { if (!mapReady) return; pick(true); },
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button, a");
+    if (!e.target.closest("#top")) closeSugg();
+    if (!b) return;
+    const d = b.dataset;
+    if (d.do) DO[d.do]();
+    else if (d.tab) show(d.tab);
+    else if (d.chip) { chip = d.chip; only = null; $("q").value = ""; $("q-clear").hidden = true; $("list").scrollTop = 0; draw(); const on = $("chips").querySelector(".on"); if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    else if (d.place) { const p = allPlaces().find((x) => x.id === d.place); if (p) { setFull(false); showDeal(p.deal, p); } }
+    else if (d.brand) { const x = byId.get(d.brand); if (b.closest("#sugg")) { $("q").blur(); pickBrand(x); } else showDeal(x); }
+    else if (d.item) pickItem(F.itemsLike($("q").value).find((i) => i.label === d.item));
+    else if (d.lat) goTo(+d.lat, +d.lon, d.name);
+    else if (d.say) { $("q").value = d.say; search(d.say); }
+    else if (d.where) { brandPage.where = d.where; $("page").querySelectorAll("[data-where]").forEach((x) => x.classList.toggle("on", x === b)); $("b-list").innerHTML = brandList(); }
+    else if (d.remove) { mine = mine.filter((p) => p.id !== d.remove); store.set(K.pins, mine); $("page").innerHTML = PAGES.saved(); draw(); }
+    else if (d.save) save(d.save);
+  });
+  $("sheet-head").addEventListener("click", () => setFull(!$("sheet").classList.contains("full")));
+  let y0 = null;
+  $("sheet-head").addEventListener("touchstart", (e) => (y0 = e.touches[0].clientY), { passive: true });
+  $("sheet-head").addEventListener("touchend", (e) => { const dy = e.changedTouches[0].clientY - y0; if (Math.abs(dy) > 25) { e.preventDefault(); setFull(dy < 0); } });
+  $("locate").addEventListener("click", () => locate(true));
+  $("pick-cancel").addEventListener("click", () => { pick(false); show("more"); });
+  $("q").addEventListener("focus", suggest);
+  $("q").addEventListener("input", () => { $("q-clear").hidden = !$("q").value; suggest(); });
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSugg(); $("q").blur(); } });
+  $("q-clear").addEventListener("click", clearSearch);
+  $("search").addEventListener("submit", (e) => { e.preventDefault(); closeSugg(); search($("q").value); });
+  $("page").addEventListener("input", (e) => { if (e.target.id === "b-q") { brandPage.q = e.target.value; $("b-list").innerHTML = brandList(); } });
+  $("page").addEventListener("change", (e) => { if (e.target.id === "b-kind") { brandPage.kind = e.target.value; $("b-list").innerHTML = brandList(); } });
+  $("page").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, v = (n) => (f.elements[n] ? f.elements[n].value.trim() : "");
+    try {
+      if (f.id === "add") {
+        const p = picked || (await findPostcode(v("pc")));
+        if (!p) { $("add-say").textContent = "Type a full UK postcode, or choose the place on the map."; return; }
+        addMine(v("name"), v("offer"), p.lat, p.lon, p.label || ""); picked = null; goTo(p.lat, p.lon, "", 15);
+      } else if (f.id === "bulk") {
+        let ok = 0; const bad = [];
+        for (const line of v("lines").split("\n").map((l) => l.trim()).filter(Boolean)) {
+          const [name, pc, ...rest] = line.split(/\s*\|\s*/), p = name && (await findPostcode(pc));
+          if (p) { addMine(name, rest.join(", ") || "Local offer", p.lat, p.lon, p.label); ok++; } else bad.push(line);
+        }
+        f.elements.lines.value = bad.join("\n");
+        $("bulk-say").textContent = `Added ${ok}.` + (bad.length ? ` ${bad.length} left above need a correct postcode.` : ""); draw();
+      } else if (f.id === "chain") {
+        const name = v("name"), id = "extra-" + F.norm(name).replace(/ /g, "-"), list = store.get(K.chains, []).filter((x) => x.id !== id);
+        list.push({ id, name, offer: v("offer"), osmRegex: "^" + name.replace(/[.*+?^${}()|[\]\\"]/g, "."), appUrl: `https://www.bluelightcard.co.uk/search?q=${encodeURIComponent(name)}` });
+        store.set(K.chains, list); setDeals({ checked, deals: deals.filter((d) => !d.mine) }); boxes = []; pickBrand(byId.get(id));
+      }
+    } catch { const s = f.querySelector("[role=status]"); if (s) s.textContent = "Couldn’t check the postcode. Try again."; }
+  });
+  addEventListener("popstate", () => { if (open) hideDeal(); });
+  addEventListener("resize", () => { if (mapReady) draw(); });
+
+  /* ---------- Start ---------- */
+  (async function () {
+    let data = window.DEALS;
+    if (!data) data = await (await fetch("../data/deals.json")).json();
+    setDeals(data);
+    mine = store.get(K.pins, []); saved = new Set(store.get(K.saved, []));
+    const last = store.get(K.at, null), kept = store.get(K.shops, null);
+    if (last && Number.isFinite(last.lat)) { at = { lat: last.lat, lon: last.lon }; base = at; started = true; }
+    // Shops from last time show at once, then refresh if they're a week old or the deals have changed.
+    if (kept && kept.list) {
+      for (const p of kept.list) { const d = byId.get(p.deal); if (d && d.osm) places.set(p.id, { ...p, deal: d }); }
+      if (Date.now() - kept.on < WEEK && kept.checked === checked) boxes.push(kept.box);
+    }
+    draw(); startMap(); locate(false);
+    if (location.hash === "#test") window.APP = { map: () => map, places, boxes, view, search, allPlaces, shownNow, state: () => ({ at, started, loading, failed, only: only && only.label, tab, title: $("sheet-title").textContent }) };
+  })();
 })();
