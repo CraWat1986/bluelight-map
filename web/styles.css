@@ -290,6 +290,95 @@ body {
   background: var(--surface);
 }
 
+.tab-bar-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mode-pill {
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.mode-pill.active {
+  background: var(--navy-800);
+  border-color: var(--navy-900);
+  color: #ffffff;
+}
+
+.fav-btn {
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--border-strong);
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.fav-btn.saved {
+  color: #d97706;
+}
+
+.digital-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--navy-900);
+}
+
+.mini-btn.primary {
+  background: var(--navy-800);
+  border-color: var(--navy-900);
+  color: #ffffff;
+}
+
+.mini-btn:hover {
+  opacity: 0.9;
+}
+
+.mode-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--navy-100);
+  color: var(--navy-800);
+}
+
+.mode-badge.digital {
+  background: #f0f9ff;
+  color: #0369a1;
+}
+
 .tab-btn {
   display: inline-flex;
   align-items: center;

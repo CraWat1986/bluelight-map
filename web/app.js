@@ -34,12 +34,19 @@
   const CUSTOM_PINS_KEY = "blc_map_custom_pins_v1";
   const EXTRA_BRANDS_KEY = "blc_map_extra_brands_v1";
   const LAST_LOC_KEY = "blc_map_last_location_v1";
+  const FAV_BRANDS_KEY = "blc_map_fav_brands_v1";
   const MI_TO_KM = 1.609344;
 
   const state = {
     categories: {},
     brands: [],
     compiledBrands: [],
+    allBrands: [],
+    digitalCategories: {},
+    digitalSearch: "",
+    digitalMode: "all",
+    digitalCategory: "all",
+    favBrandIds: new Set(),
     activeCategories: new Set(),
     redemptionFilter: "all",
     searchText: "",
@@ -49,7 +56,7 @@
     osmPlaces: [],
     customPins: [],
     pickMode: false,
-    tileStyle: "voyager",
+    tileStyle: "clean",
     abortController: null,
   };
 
@@ -82,7 +89,12 @@
     tabBtns: document.querySelectorAll(".tab-btn"),
     tabPanels: document.querySelectorAll(".tab-panel"),
     badgePlaces: document.getElementById("badge-places"),
+    badgeDigital: document.getElementById("badge-digital"),
     badgeCustom: document.getElementById("badge-custom"),
+    digitalSearch: document.getElementById("digital-search"),
+    digitalModePills: document.getElementById("digital-mode-pills"),
+    digitalCatPills: document.getElementById("digital-cat-pills"),
+    digitalList: document.getElementById("digital-list"),
     categoryFilters: document.getElementById("category-filters"),
     placeSearch: document.getElementById("place-search"),
     redemptionFilter: document.getElementById("redemption-filter"),
@@ -274,6 +286,38 @@
       regex: new RegExp(b.osmRegex, "i"),
     }));
     state.activeCategories = new Set(Object.keys(state.categories));
+
+    // Load unified physical + digital directory (all 629 public BLC brands)
+    let allData = window.__EMBEDDED_ALL_BRANDS__ || null;
+    if (!allData) {
+      for (const path of ["../data/all-brands.json", "./data/all-brands.json", "/data/all-brands.json"]) {
+        try {
+          const res = await fetch(path);
+          if (res.ok) {
+            allData = await res.json();
+            break;
+          }
+        } catch {
+          // Try next
+        }
+      }
+    }
+    if (allData && Array.isArray(allData.brands)) {
+      state.allBrands = allData.brands;
+      state.digitalCategories = (allData.metadata && allData.metadata.digitalCategories) || {};
+    } else {
+      state.allBrands = state.brands.map((b) => ({
+        name: b.name,
+        id: b.id,
+        mode: "both",
+        physCategory: b.category,
+        digitalCategory: "fashion-online",
+        offer: b.offer,
+        blcUrl: b.blcUrl,
+      }));
+    }
+    const savedFavs = loadJsonStorage(FAV_BRANDS_KEY, []);
+    state.favBrandIds = new Set(Array.isArray(savedFavs) ? savedFavs : []);
   }
 
   async function reverseGeocodeUkPostcode(lat, lon) {
@@ -798,11 +842,168 @@ out center tags;`;
     if (el.quickExportKml) el.quickExportKml.disabled = disabled;
   }
 
+  function switchToTab(target) {
+    el.tabBtns.forEach((b) => {
+      const isTarget = b.dataset.tab === target;
+      b.classList.toggle("active", isTarget);
+      b.setAttribute("aria-selected", String(isTarget));
+    });
+    el.tabPanels.forEach((panel) => {
+      panel.classList.toggle("active", panel.id === `panel-${target}`);
+    });
+  }
+
+  function renderDigitalCatalog() {
+    if (!el.digitalList) return;
+
+    // Count nearby physical branches per brandId so users see live nearby counts right in the directory
+    const nearbyCounts = new Map();
+    for (const p of state.osmPlaces) {
+      nearbyCounts.set(p.brandId, (nearbyCounts.get(p.brandId) || 0) + 1);
+    }
+
+    if (el.digitalCatPills) {
+      const entries = [
+        ["all", { label: "All categories", color: "#0b2545" }],
+        ...Object.entries(state.digitalCategories),
+      ];
+      el.digitalCatPills.innerHTML = entries
+        .map(([k, meta]) => {
+          const active = state.digitalCategory === k;
+          return `<button type="button" class="cat-pill ${active ? "" : "off"}" data-dcat="${escapeHtml(
+            k
+          )}"><span class="swatch" style="background:${escapeHtml(meta.color)}"></span><span>${escapeHtml(
+            meta.label
+          )}</span></button>`;
+        })
+        .join("");
+      el.digitalCatPills.querySelectorAll(".cat-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.digitalCategory = btn.dataset.dcat;
+          renderDigitalCatalog();
+        });
+      });
+    }
+
+    const q = state.digitalSearch.trim().toLowerCase();
+    const filtered = state.allBrands.filter((b) => {
+      if (state.digitalMode === "digital" && b.mode !== "digital") return false;
+      if (state.digitalMode === "physical" && b.mode === "digital") return false;
+      if (state.digitalMode === "favs" && !state.favBrandIds.has(b.id)) return false;
+      if (state.digitalCategory !== "all" && b.digitalCategory !== state.digitalCategory) {
+        return false;
+      }
+      if (q && !`${b.name} ${b.offer}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    // Sort favourites first, then brands with nearby physical stores, then A-Z
+    filtered.sort((a, b) => {
+      const fa = state.favBrandIds.has(a.id) ? 0 : 1;
+      const fb = state.favBrandIds.has(b.id) ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+      const na = nearbyCounts.get(a.id) || 0;
+      const nb = nearbyCounts.get(b.id) || 0;
+      if (na !== nb) return nb - na;
+      return a.name.localeCompare(b.name);
+    });
+
+    if (el.badgeDigital) {
+      el.badgeDigital.textContent = String(filtered.length);
+    }
+
+    if (!filtered.length) {
+      el.digitalList.innerHTML = `<div class="empty-state">
+        <p class="empty-title">No matching Blue Light Card brands</p>
+        <p class="empty-copy">Try clearing your search or switching back to "All".</p>
+      </div>`;
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    filtered.slice(0, 220).forEach((b) => {
+      const catMeta = state.digitalCategories[b.digitalCategory] || {
+        label: "Blue Light Card",
+        color: "#1D4ED8",
+      };
+      const isFav = state.favBrandIds.has(b.id);
+      const nearCount = nearbyCounts.get(b.id) || 0;
+      const badgeLabel =
+        b.mode === "digital"
+          ? "Online"
+          : nearCount > 0
+          ? `In-store (${nearCount} nearby)`
+          : "In-store & Online";
+
+      const card = document.createElement("article");
+      card.className = "place-card";
+      card.style.cursor = "default";
+      card.innerHTML = `
+        <div class="place-top">
+          <div class="place-name-wrap">
+            <span class="place-dot" style="background:${escapeHtml(catMeta.color)}"></span>
+            <h3 class="place-name">${escapeHtml(b.name)}</h3>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="mode-badge ${b.mode === "digital" ? "digital" : ""}">${escapeHtml(
+        badgeLabel
+      )}</span>
+            <button type="button" class="fav-btn ${isFav ? "saved" : ""}" data-fav-id="${escapeHtml(
+        b.id
+      )}" title="Save favourite" aria-label="Save ${escapeHtml(b.name)}">&#9733;</button>
+          </div>
+        </div>
+        <p class="place-offer">${escapeHtml(b.offer)}</p>
+        <div class="digital-actions">
+          <a class="mini-btn primary" href="${escapeHtml(
+            b.blcUrl || "https://www.bluelightcard.co.uk/en/our-brands"
+          )}" target="_blank" rel="noopener noreferrer">Open in BLC &rarr;</a>
+          ${
+            nearCount > 0
+              ? `<button type="button" class="mini-btn show-on-map-btn" data-brand-name="${escapeHtml(
+                  b.name
+                )}">Show ${nearCount} on map</button>`
+              : ""
+          }
+        </div>
+      `;
+
+      const favBtn = card.querySelector(".fav-btn");
+      favBtn.addEventListener("click", () => {
+        if (state.favBrandIds.has(b.id)) state.favBrandIds.delete(b.id);
+        else state.favBrandIds.add(b.id);
+        saveJsonStorage(FAV_BRANDS_KEY, [...state.favBrandIds]);
+        renderDigitalCatalog();
+      });
+
+      const showBtn = card.querySelector(".show-on-map-btn");
+      if (showBtn) {
+        showBtn.addEventListener("click", () => {
+          state.searchText = b.name;
+          el.placeSearch.value = b.name;
+          state.activeCategories = new Set(Object.keys(state.categories));
+          switchToTab("places");
+          renderAll();
+          if (window.innerWidth <= 860) {
+            el.sidebar.classList.add("collapsed");
+            updatePeekToggleText();
+          }
+        });
+      }
+
+      frag.appendChild(card);
+    });
+
+    el.digitalList.innerHTML = "";
+    el.digitalList.appendChild(frag);
+  }
+
   function renderAll() {
     const visible = getVisiblePlaces();
     renderCategoryPills();
     renderMapMarkers(visible);
     renderPlacesList(visible);
+    renderDigitalCatalog();
     renderCustomPinsList();
     renderExportSummary(visible);
   }
@@ -962,18 +1163,27 @@ out center tags;`;
     }
 
     el.tabBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.tab;
-        el.tabBtns.forEach((b) => {
-          const isTarget = b.dataset.tab === target;
-          b.classList.toggle("active", isTarget);
-          b.setAttribute("aria-selected", String(isTarget));
-        });
-        el.tabPanels.forEach((panel) => {
-          panel.classList.toggle("active", panel.id === `panel-${target}`);
+      btn.addEventListener("click", () => switchToTab(btn.dataset.tab));
+    });
+
+    if (el.digitalSearch) {
+      el.digitalSearch.addEventListener("input", () => {
+        state.digitalSearch = el.digitalSearch.value;
+        renderDigitalCatalog();
+      });
+    }
+
+    if (el.digitalModePills) {
+      el.digitalModePills.querySelectorAll(".mode-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          state.digitalMode = pill.dataset.mode;
+          el.digitalModePills.querySelectorAll(".mode-pill").forEach((p) => {
+            p.classList.toggle("active", p === pill);
+          });
+          renderDigitalCatalog();
         });
       });
-    });
+    }
 
     el.placeSearch.addEventListener("input", () => {
       state.searchText = el.placeSearch.value;

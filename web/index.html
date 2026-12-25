@@ -50,7 +50,7 @@
           </div>
           <div>
             <h1>Blue Light Map</h1>
-            <p class="subtitle">260+ UK BLC chains · Live GPS &amp; My Maps KML</p>
+            <p class="subtitle">629 physical &amp; digital UK BLC brands · Live GPS &amp; KML</p>
           </div>
         </div>
       </header>
@@ -88,19 +88,22 @@
       </section>
 
       <!-- Navigation Tabs -->
-      <nav class="tab-bar" role="tablist" aria-label="Panel views">
+      <nav class="tab-bar tab-bar-4" role="tablist" aria-label="Panel views">
         <button id="tab-places" class="tab-btn active" role="tab" aria-selected="true" data-tab="places" type="button">
-          Nearby <span id="badge-places" class="count-pill">0</span>
+          Map <span id="badge-places" class="count-pill">0</span>
+        </button>
+        <button id="tab-digital" class="tab-btn" role="tab" aria-selected="false" data-tab="digital" type="button">
+          Digital <span id="badge-digital" class="count-pill">0</span>
         </button>
         <button id="tab-custom" class="tab-btn" role="tab" aria-selected="false" data-tab="custom" type="button">
-          Add Deals <span id="badge-custom" class="count-pill">0</span>
+          Add <span id="badge-custom" class="count-pill">0</span>
         </button>
         <button id="tab-export" class="tab-btn" role="tab" aria-selected="false" data-tab="export" type="button">
-          Export Map
+          Export
         </button>
       </nav>
 
-      <!-- Tab 1: Places & Filters -->
+      <!-- Tab 1: Physical Map Places & Filters -->
       <div id="panel-places" class="tab-panel active" role="tabpanel" aria-labelledby="tab-places">
         <div class="filter-controls">
           <div id="category-filters" class="category-pills" aria-label="Filter by category"></div>
@@ -128,6 +131,27 @@
             <p class="empty-copy">Allow GPS access for instant local deals, or type any UK postcode above.</p>
           </div>
         </div>
+      </div>
+
+      <!-- Tab 2: Digital / Online & All 629 BLC Brands -->
+      <div id="panel-digital" class="tab-panel" role="tabpanel" aria-labelledby="tab-digital">
+        <div class="filter-controls">
+          <input
+            id="digital-search"
+            type="search"
+            class="compact-input"
+            placeholder="Search all 629 physical &amp; digital brands (ASOS, Dyson, Jet2...)"
+            aria-label="Search digital and physical Blue Light Card brands"
+          />
+          <div id="digital-mode-pills" class="mode-pills" role="group" aria-label="Filter by online or in-store">
+            <button type="button" class="mode-pill active" data-mode="all">All</button>
+            <button type="button" class="mode-pill" data-mode="digital">Online only</button>
+            <button type="button" class="mode-pill" data-mode="physical">In-store + Map</button>
+            <button type="button" class="mode-pill" data-mode="favs">&#9733; Saved</button>
+          </div>
+          <div id="digital-cat-pills" class="category-pills" aria-label="Filter digital deals by category"></div>
+        </div>
+        <div id="digital-list" class="places-list" aria-live="polite"></div>
       </div>
 
       <!-- Tab 2: Custom Local Pins & Extra Deals -->
