@@ -175,25 +175,18 @@
   function applyBaseTileLayer(style) {
     if (baseTileLayer) baseTileLayer.remove();
     state.tileStyle = style;
-    if (style === "voyager") {
-      baseTileLayer = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-        {
-          maxZoom: 19,
-          subdomains: "abcd",
-          attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        }
-      ).addTo(map);
-    } else {
-      baseTileLayer = L.tileLayer(
-        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-        {
-          maxZoom: 19,
-          attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        }
-      ).addTo(map);
+    baseTileLayer = L.tileLayer(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }
+    ).addTo(map);
+    const pane = map.getPane("tilePane");
+    if (pane) {
+      pane.style.filter =
+        style === "clean" ? "saturate(0.65) contrast(0.95) brightness(1.04)" : "";
     }
   }
 
@@ -204,7 +197,7 @@
       zoomControl: true,
     });
 
-    applyBaseTileLayer("voyager");
+    applyBaseTileLayer("clean");
 
     if (typeof L.markerClusterGroup === "function") {
       markersCluster = L.markerClusterGroup({
@@ -951,7 +944,7 @@ out center tags;`;
     el.fabLocate.addEventListener("click", () => locateAndScanUser(false));
 
     el.fabLayer.addEventListener("click", () => {
-      applyBaseTileLayer(state.tileStyle === "voyager" ? "osm" : "voyager");
+      applyBaseTileLayer(state.tileStyle === "clean" ? "osm" : "clean");
     });
 
     el.scanViewportBtn.addEventListener("click", () => {
