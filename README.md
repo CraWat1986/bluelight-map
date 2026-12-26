@@ -32,6 +32,7 @@ Shop locations come from OpenStreetMap (ODbL), postcodes from postcodes.io, the 
 - `data/venues.json`: pubs with their own names (Wingfield Farm), from the chains' own pub lists. Made by `scripts/find_pubs.py`. OpenStreetMap isn't used for these chains.
 - `data/needs-a-look.md`: brands whose page has changed, and new brand pages. Made by the same script.
 - `web/`: the app. `find.js` does the searching and matching, `app.js` the screens, `kml-exporter.js` the saved files.
+- `manifest.webmanifest`, `sw.js`, `icons/`: make it an installable app that opens offline. `version.json` (made by `build.py`) tells installed copies there's something newer; they swap over when left on the map, or at the next opening.
 - `index.html`: what GitHub Pages serves. Made by `scripts/build.py`; don't edit it.
 
 ## Changing something

@@ -409,6 +409,7 @@
     more: () => {
       const n = shownNow().length;
       return `<h1>More</h1>
+      ${appBlock()}
       <div class="block"><a class="btn main" href="https://www.bluelightcard.co.uk/your-card" target="_blank" rel="noopener">Show my card</a></div>
       <div class="block"><h2>Local cafes and shops</h2><p>Small local offers are only in the Blue Light Card app. When you find a good one, add it here so it’s on your map.</p>
         <form id="add"><input class="field" name="name" placeholder="Name of the place" aria-label="Name of the place" required /><input class="field" name="offer" placeholder="Discount, such as 15% off" aria-label="Discount" required />
@@ -421,6 +422,34 @@
         <p>Shop locations come from OpenStreetMap, so a new or closed shop may be wrong.</p><p>This map isn’t made by or connected with Blue Light Card.</p></div>`;
     },
   };
+  /* ---------- Installing and updating ---------- */
+  let askInstall = null, newer = false;
+  const installed = () => matchMedia("(display-mode: standalone)").matches;
+  function appBlock() {
+    if (newer) return `<div class="block"><h2>New version ready</h2><p>It goes on by itself when you leave the app. Or do it now.</p><button type="button" class="btn main" data-do="update">Update now</button></div>`;
+    if (installed()) return "";
+    if (askInstall) return `<div class="block"><h2>Put it on your phone</h2><p>Opens like any other app and keeps itself up to date.</p><button type="button" class="btn main" data-do="install">Install the app</button></div>`;
+    return `<div class="block"><h2>Put it on your phone</h2><p>Open your browser’s menu, then choose “Install app” or “Add to Home screen”. It keeps itself up to date.</p></div>`;
+  }
+  const refreshMore = () => { const e = document.activeElement; if (tab === "more" && !/^(INPUT|TEXTAREA)$/.test(e ? e.tagName : "") && ![...$("page").querySelectorAll("input:not([readonly]),textarea")].some((x) => x.value)) $("page").innerHTML = PAGES.more(); };
+  async function lookForNew() {
+    if (newer || !window.VERSION) return;
+    try {
+      const r = await fetch("./version.json", { cache: "no-store" });
+      if (r.ok && (await r.json()).version !== window.VERSION) { newer = true; if (document.hidden) quietly(); else refreshMore(); }
+    } catch { /* No signal: try again next time. */ }
+  }
+  // Only swap versions while nobody is looking, and never in the middle of something.
+  function quietly() { if (newer && !open && !picking && tab === "map" && !only && !$("q").value) location.reload(); }
+  function keepUpToDate() {
+    if (!window.VERSION) return;
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); askInstall = e; refreshMore(); });
+    addEventListener("appinstalled", () => { askInstall = null; refreshMore(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) quietly(); else lookForNew(); });
+    setInterval(lookForNew, 36e5); lookForNew();
+  }
+
   function shownNow() { if (!closeEnough() || !started) return []; const v = view(); return allPlaces().filter((p) => wanted(p) && within(p, v)); }
 
   function show(name) {
@@ -525,6 +554,8 @@
     locate: () => locate(true), retry: () => (only && !boxes.length ? nearest() : load(true)), further: nearest,
     closer: () => map && map.easeTo({ zoom: 13.5 }),
     net: () => { brandPage.q = $("q").value; brandPage.where = "online"; brandPage.kind = ""; const ids = only.ids, label = only.label; show("brands"); $("b-q").value = brandPage.q = label; $("b-list").innerHTML = deals.filter((d) => ids.has(d.id) && d.where === "online").map(brandRow).join(""); },
+    update: () => location.reload(),
+    install: () => { const ask = askInstall; askInstall = null; if (ask) ask.prompt(); },
     close: closeDeal,
     nearest: () => { const d = open.deal; hideDeal(); history.replaceState(null, ""); limit([d], d.name); nearest(); },
     save: () => { const id = open.deal.id; saved.has(id) ? saved.delete(id) : saved.add(id); store.set(K.saved, [...saved]); const s = $("card").querySelector(".star"); s.classList.toggle("on", saved.has(id)); s.setAttribute("aria-pressed", saved.has(id)); if (tab === "saved") $("page").innerHTML = PAGES.saved(); },
@@ -605,6 +636,7 @@
       if (Date.now() - kept.on < WEEK && kept.checked === checked) boxes.push(kept.box);
     }
     draw(); startMap(); locate(false);
+    keepUpToDate();
     if (location.hash === "#test") window.APP = { map: () => map, places, boxes, view, search, allPlaces, shownNow, state: () => ({ at, started, loading, failed, only: only && only.label, tab, title: $("sheet-title").textContent }) };
   })();
 })();
